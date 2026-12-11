@@ -43,6 +43,7 @@ Hasil akhir:
 
 | Keputusan | Nilai |
 | --- | --- |
+| Ekosistem Rust | Laravel for Rust untuk semua proyek Rust masa depan, kecuali dinyatakan lain saat inisiasi |
 | Kernel kuantitas | `jambubiji-laravel` 0.1 |
 | Mesin diskon | `nanasmuda-laravel` 0.1 |
 | Versi awal package baru | `0.1.0` |
@@ -407,7 +408,9 @@ tanpa transaksi sendiri.
 
 ### 7.1 `dukupalembang-laravel` — uang
 
-Tidak punya tabel dan tidak bergantung pada `laravel-rust`.
+Tidak punya tabel domain. Package tetap package `laravel-rust` turunan
+`everything-laravel-rust`: mempertahankan `ServiceProvider`, dependency `laravel-rust`,
+dan `playground/`, dengan migrasi kosong.
 
 Tipe:
 

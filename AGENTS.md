@@ -5,6 +5,15 @@
 
 ## 1. Bentuk proyek
 
+> [!CRITICAL]
+> **Semua package adalah ekosistem `laravel-rust` dan turunan
+> `everything-laravel-rust`.** Setiap package WAJIB tetap berupa package Laravel for Rust
+> dengan `ServiceProvider`, `Cargo.toml` yang bergantung pada `laravel-rust`, dan
+> `playground/`. DILARANG melepas dependency `laravel-rust`, menghapus provider, atau
+> mengubah package menjadi crate murni. Melanggar aturan ini adalah kesalahan fatal.
+> Aturan ini berlaku untuk semua proyek Rust masa depan: ekosistem Laravel for Rust adalah
+> default, dan stack lain hanya boleh bila operator menyatakannya saat inisiasi.
+
 - Setiap abstraksi adalah **proyek Cargo terpisah** di `/root/project/<nama>-laravel-rust`,
   bukan crate di dalam satu workspace.
 - Repository orkestrasi: `kedondongmasam-laravel-rust`. Ia bergantung pada package lain
