@@ -8,7 +8,7 @@ use laravel::model;
 laravel::db::migrations!(fn test_migrations = "tests/database/migrations");
 use laravel::time::Timestamp;
 
-use kedondongmasam_laravel::{KedondongMasamServiceProvider, register};
+use matchalatte_laravel::{MatchaLatteServiceProvider, register};
 
 /// A minimal authenticated subject for package tests.
 #[laravel::model::model]
@@ -31,7 +31,7 @@ pub fn configure() -> ApplicationBuilder {
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_providers(|providers| {
             register(providers);
-            providers.add(KedondongMasamServiceProvider);
+            providers.add(MatchaLatteServiceProvider);
         })
         .with_migrations(test_migrations())
         .with_auth(|auth, _| {

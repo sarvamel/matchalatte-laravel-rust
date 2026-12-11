@@ -1,6 +1,6 @@
-# AGENTS: KEDONDONGMASAM BACKEND
+# AGENTS: MATCHALATTE BACKEND
 
-> Instruksi wajib untuk agent yang bekerja di proyek kafe `kedondongmasam`.
+> Instruksi wajib untuk agent yang bekerja di proyek kafe `matchalatte`.
 > Dokumen desain lengkap: `PLAN.md`.
 
 ## 1. Bentuk proyek
@@ -16,7 +16,7 @@
 
 - Setiap abstraksi adalah **proyek Cargo terpisah** di `/root/project/<nama>-laravel-rust`,
   bukan crate di dalam satu workspace.
-- Repository orkestrasi: `kedondongmasam-laravel-rust`. Ia bergantung pada package lain
+- Repository orkestrasi: `matchalatte-laravel-rust`. Ia bergantung pada package lain
   lewat `path` dan memiliki `playground/` sebagai aplikasi integrasi.
 - Nama repository WAJIB berakhiran `-laravel-rust`. Nama crate package WAJIB berakhiran
   `-laravel`.
@@ -47,8 +47,9 @@ Langkah wajib:
 
 - Nama package tidak boleh menyiratkan fungsi. Tipe publik tetap fungsional
   (`Money`, `Unit`, `Contact`, `Order`).
-- Nama package memakai nama buah Indonesia + varietas/kondisi alami, disambung
-  (`dukupalembang`, `sawomatang`, `kedondongmasam`).
+- Package domain memakai nama buah Indonesia + varietas/kondisi alami, disambung
+  (`dukupalembang`, `sawomatang`). Orkestrasi memakai nama minuman (`matchalatte`)
+  agar tidak menyiratkan fungsi domain.
 - Jangan memakai kembali nama yang sudah dipakai: `jambubiji`, `nanasmuda`.
 
 ## 4. Dependency

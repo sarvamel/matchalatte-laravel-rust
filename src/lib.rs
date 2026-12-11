@@ -6,7 +6,7 @@
 
 mod provider;
 
-pub use provider::{KedondongMasamServiceProvider, register};
+pub use provider::{MatchaLatteServiceProvider, register};
 
 /// Money, currency, tax, and rounding primitives.
 pub mod money {

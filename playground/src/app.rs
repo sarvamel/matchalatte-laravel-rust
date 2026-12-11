@@ -1,13 +1,13 @@
 use laravel::Application;
 use laravel::foundation::ApplicationBuilder;
 
-use kedondongmasam_laravel::{KedondongMasamServiceProvider, register};
+use matchalatte_laravel::{MatchaLatteServiceProvider, register};
 
 pub(crate) fn configure() -> ApplicationBuilder {
     Application::configure()
         .with_providers(|providers| {
             register(providers);
-            providers.add(KedondongMasamServiceProvider);
+            providers.add(MatchaLatteServiceProvider);
         })
         .with_routing(|routing, _| {
             routing.web(|route| {
@@ -17,7 +17,7 @@ pub(crate) fn configure() -> ApplicationBuilder {
 }
 
 async fn home() -> &'static str {
-    "kedondongmasam playground"
+    "matchalatte playground"
 }
 
 #[cfg(test)]
@@ -35,6 +35,6 @@ mod tests {
 
     #[laravel::test(app = create)]
     async fn the_home_route_responds(app: Application) {
-        app.get("/").await.assert_ok().assert_see("kedondongmasam playground");
+        app.get("/").await.assert_ok().assert_see("matchalatte playground");
     }
 }

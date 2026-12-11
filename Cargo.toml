@@ -1,11 +1,11 @@
 [package]
-name = "kedondongmasam-laravel"
+name = "matchalatte-laravel"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.99"
 description = "Cafe backend orchestration that wires every package into usable use cases."
 license = "MIT"
-repository = "https://github.com/sarvamel/kedondongmasam-laravel-rust"
+repository = "https://github.com/sarvamel/matchalatte-laravel-rust"
 readme = "README.md"
 keywords = ["laravel", "cafe", "orchestration", "rust"]
 categories = ["development-tools", "web-programming"]
@@ -20,7 +20,7 @@ include = [
 ]
 
 [lib]
-name = "kedondongmasam_laravel"
+name = "matchalatte_laravel"
 
 [workspace]
 members = ["playground"]

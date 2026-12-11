@@ -24,10 +24,10 @@ pub fn register(providers: &mut Providers) {
     providers.add(MarkisaUnguServiceProvider);
     providers.add(ManggaGedongServiceProvider);
     providers.add(LeciBangkokServiceProvider);
-    providers.add(KedondongMasamServiceProvider);
+    providers.add(MatchaLatteServiceProvider);
 }
 
 /// The orchestration crate's own provider.
-pub struct KedondongMasamServiceProvider;
+pub struct MatchaLatteServiceProvider;
 
-impl ServiceProvider for KedondongMasamServiceProvider {}
+impl ServiceProvider for MatchaLatteServiceProvider {}

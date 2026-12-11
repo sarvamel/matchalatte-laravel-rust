@@ -1,7 +1,7 @@
-# kedondongmasam-laravel-rust
+# matchalatte-laravel-rust
 
 Backend orkestrasi sistem kafe yang disusun dari package Laravel for Rust terpisah.
-Repository ini adalah pintu masuk: `kedondongmasam-laravel` mendaftarkan provider semua
+Repository ini adalah pintu masuk: `matchalatte-laravel` mendaftarkan provider semua
 package dan menyediakan `playground/` sebagai aplikasi integrasi.
 
 - Arsitektur, DAG, kontrak, schema, dan roadmap: `PLAN.md`.
@@ -30,7 +30,7 @@ Kernel eksternal: `jambubiji-laravel` (ledger) dan `nanasmuda-laravel` (diskon).
 ## Menjalankan
 
 ```sh
-cargo test -p kedondongmasam-laravel --all-targets --features sqlite
+cargo test -p matchalatte-laravel --all-targets --features sqlite
 cargo test -p playground
 cargo clippy --workspace --all-targets --all-features -- -D warnings
 ```

@@ -1,14 +1,14 @@
-# Rencana Besar `kedondongmasam-laravel`
+# Rencana Besar `matchalatte-laravel`
 
 Status: draft arsitektur, belum ada kode
 Tanggal: 2026-12-11
-Repo target: `sarvamel/kedondongmasam-laravel-rust`
+Repo target: `sarvamel/matchalatte-laravel-rust`
 Framework: `laravel-rust` 0.3.0
 Rust: 1.99, edition 2024
 Dependency eksternal: `jambubiji-laravel` (ledger), `nanasmuda-laravel` (diskon)
 Cakupan: package abstraksi dan orkestrasi backend. UI penuh dan otorisasi ditunda.
 
-> Catatan nama: `kedondongmasam` dan nama crate lain di dokumen ini adalah nama kerja.
+> Catatan nama: `matchalatte` dan nama crate lain di dokumen ini adalah nama kerja.
 > Semua nama sengaja tidak menyiratkan pekerjaan package. Nama bisa diganti sebelum
 > publish pertama tanpa mengubah arsitektur.
 
@@ -16,7 +16,7 @@ Cakupan: package abstraksi dan orkestrasi backend. UI penuh dan otorisasi ditund
 
 ## 1. Ringkasan
 
-`kedondongmasam-laravel` adalah sistem kafe yang disusun dari package kecil, bukan satu
+`matchalatte-laravel` adalah sistem kafe yang disusun dari package kecil, bukan satu
 crate besar. Setiap package punya satu tanggung jawab, tabel sendiri, dan daftar
 dependency yang lebih rendah. Package utama hanya mengorkestrasi; ia tidak menyimpan
 stok, uang, atau resep sendiri.
@@ -33,7 +33,7 @@ Batas keras:
 Hasil akhir:
 
 1. Sekumpulan crate reusable dengan versi dan rilis terpisah.
-2. Satu crate orkestrasi `kedondongmasam-laravel` yang menyatukan package menjadi use case backend.
+2. Satu crate orkestrasi `matchalatte-laravel` yang menyatukan package menjadi use case backend.
 3. Kontrak backend yang siap dipakai aplikasi lain. Aplikasi penuh, UI, dan otorisasi
    tidak termasuk cakupan; itu fase terpisah setelah package stabil.
 
@@ -66,7 +66,7 @@ Hasil akhir:
 | --- | --- | --- |
 | Kernel | Primitive lintas domain | `jambubiji` saldo/movement/claim, `dukupalembang` uang, `sawomatang` satuan |
 | Domain | Aturan satu bidang | `nanasmadu` katalog, `pisangambon` resep, `sirsakratu` pembelian |
-| Orkestrasi | Menyatukan domain menjadi use case | `lecibangkok` order, `kedondongmasam` facade |
+| Orkestrasi | Menyatukan domain menjadi use case | `lecibangkok` order, `matchalatte` facade |
 | Konsumen | HTTP, auth, UI (ditunda) | proyek terpisah |
 
 Aturan: lapisan atas boleh tahu lapisan bawah. Lapisan bawah tidak boleh tahu lapisan
@@ -82,7 +82,7 @@ Dependency mengikuti arti, bukan selera:
 - `sirsakratu` butuh `salakbali`, `nanasmadu`, `sawomatang`, `dukupalembang`, dan `jambubiji` untuk penerimaan.
 - `lecibangkok` butuh `nanasmadu`, `pisangambon`, `manggagedong`, `dukupalembang`, `sawomatang`, `jambubiji`, `nanasmuda`,
   `salakbali`, `markisaungu`, dan `jeruknipis` untuk satu transaksi penjualan.
-- `kedondongmasam` butuh semuanya, karena ia adalah pintu masuk.
+- `matchalatte` butuh semuanya, karena ia adalah pintu masuk.
 
 Yang dilarang:
 
@@ -189,7 +189,7 @@ Ledger tidak tahu arti key. Package yang membuat key yang tahu artinya.
 6. Direktori repository setiap package WAJIB `<crate>-rust`, sehingga berakhiran
    `-laravel-rust` (contoh: crate `dukupalembang-laravel`, direktori
    `dukupalembang-laravel-rust`).
-7. Pengecualian absurd hanya untuk orkestrasi: `kedondongmasam` (kedondong masam),
+7. Pengecualian absurd hanya untuk orkestrasi: `matchalatte` (matcha latte),
    dipilih agar tidak menyiratkan fungsi.
 
 ### 4.2 Peta nama
@@ -206,7 +206,7 @@ Ledger tidak tahu arti key. Package yang membuat key yang tahu artinya.
 | `sirsakratu-laravel` | pembelian dan penerimaan | `PurchaseOrder`, `Receipt`, `Bill` |
 | `markisaungu-laravel` | loyalitas dan poin | `Member`, `Tier`, `PointEntry` |
 | `lecibangkok-laravel` | order dan kasir | `Order`, `OrderLine`, `Payment`, `Refund` |
-| `kedondongmasam-laravel` | orkestrasi dan facade | `Cafe`, `CafeError`, `register` |
+| `matchalatte-laravel` | orkestrasi dan facade | `Cafe`, `CafeError`, `register` |
 
 Semua nama di atas sudah dicek kosong di crates.io sebagai nama crate tersebut dan di
 GitHub sebagai `sarvamel/<nama>-laravel-rust`. Pengecekan dilakukan 2026-12-11.
@@ -237,7 +237,7 @@ GitHub sebagai `sarvamel/<nama>-laravel-rust`. Pengecekan dilakukan 2026-12-11.
                     |
                 lecibangkok
                     |
-             kedondongmasam
+             matchalatte
 ```
 
 Tabel lapisan:
@@ -249,9 +249,9 @@ Tabel lapisan:
 | 2 | `pisangambon`, `sirsakratu` | lapisan 0–1, `jambubiji` |
 | 3 | `manggagedong` | `pisangambon`, `sawomatang`, `jambubiji` |
 | 4 | `lecibangkok` | lapisan 0–3, `nanasmuda` |
-| 5 | `kedondongmasam` | semua internal, `jambubiji`, `nanasmuda` |
+| 5 | `matchalatte` | semua internal, `jambubiji`, `nanasmuda` |
 
-Konsumen memakai `kedondongmasam` sebagai dependency. Konsumen tidak berada di repo ini dan
+Konsumen memakai `matchalatte` sebagai dependency. Konsumen tidak berada di repo ini dan
 tidak dihitung sebagai lapisan DAG.
 
 Catatan: `sirsakratu` berada di lapisan 2 karena hanya butuh item master, bukan resep.
@@ -380,7 +380,7 @@ Aturan:
 - Tidak ada status HTTP di package domain.
 - Error mengimplementasikan `std::error::Error + Send + Sync`.
 - Error bisa dikonversi ke `laravel::Error` dan di-downcast oleh konsumen.
-- `kedondongmasam::CafeError` menyatukan error untuk pemakai facade.
+- `matchalatte::CafeError` menyatukan error untuk pemakai facade.
 - Konsumen memetakan: validasi → 422, tidak ditemukan → 404, konflik/stok kurang →
   409, terlarang → 403, lainnya → 500. Pemetaan ini tidak ada di package domain.
 
@@ -1373,11 +1373,11 @@ Refund:
 - Refund tunai mencatat `jeruk.record_cash` negatif.
 - Status order menjadi `partially_refunded` atau `refunded`.
 
-### 7.11 `kedondongmasam-laravel` — orkestrasi
+### 7.11 `matchalatte-laravel` — orkestrasi
 
 Isi:
 
-- `KedondongServiceProvider` untuk config dan facade `Cafe`.
+- `MatchaLatteServiceProvider` untuk config dan facade `Cafe`.
 - `pub fn register(providers: &mut laravel::foundation::Providers)` yang mendaftarkan
   semua provider package dengan urutan aman.
 - Modul re-export:
@@ -1414,18 +1414,18 @@ impl Cafe {
 
 ```rust
 #[derive(Clone, Debug, Section)]
-pub struct KedondongConfig {
-    #[env("KEDONDONG_CURRENCY", default = "IDR")]
+pub struct MatchaLatteConfig {
+    #[env("MATCHALATTE_CURRENCY", default = "IDR")]
     pub currency: String,
-    #[env("KEDONDONG_TAX_RATE_BPS", default = "1100")]
+    #[env("MATCHALATTE_TAX_RATE_BPS", default = "1100")]
     pub tax_rate_bps: i64,
-    #[env("KEDONDONG_SERVICE_CHARGE_BPS", default = "0")]
+    #[env("MATCHALATTE_SERVICE_CHARGE_BPS", default = "0")]
     pub service_charge_bps: i64,
-    #[env("KEDONDONG_ROUNDING", default = "half_up")]
+    #[env("MATCHALATTE_ROUNDING", default = "half_up")]
     pub rounding: String,
-    #[env("KEDONDONG_RESERVATION_MODE", default = "none")]
+    #[env("MATCHALATTE_RESERVATION_MODE", default = "none")]
     pub reservation_mode: String,
-    #[env("KEDONDONG_ORDER_HOLD_MINUTES", default = "15")]
+    #[env("MATCHALATTE_ORDER_HOLD_MINUTES", default = "15")]
     pub order_hold_minutes: i64,
 }
 ```
@@ -1443,7 +1443,7 @@ SirsakServiceProvider
 MarkisaServiceProvider
 ManggaServiceProvider
 LeciServiceProvider
-KedondongServiceProvider
+MatchaLatteServiceProvider
 ```
 
 Package murni (`dukupalembang`, `sawomatang`) tidak punya provider. Jika nanti butuh config, baru
@@ -1648,7 +1648,7 @@ jeruk.close_shift
 
 ### 12.1 Batas cakupan
 
-Repo berhenti di `kedondongmasam-laravel`. Yang tidak termasuk:
+Repo berhenti di `matchalatte-laravel`. Yang tidak termasuk:
 
 - HTTP route dan controller.
 - UI, Inertia, React, Vite, atau template.
@@ -1716,8 +1716,8 @@ Schedule tidak dimiliki package. Konsumen memanggil service pada jam yang dipili
 ### 12.6 Contoh integrasi backend
 
 ```rust
-use kedondongmasam_laravel::orders::{FulfillmentResult, Order, Payment};
-use kedondongmasam_laravel::{register, Cafe, CafeError};
+use matchalatte_laravel::orders::{FulfillmentResult, Order, Payment};
+use matchalatte_laravel::{register, Cafe, CafeError};
 
 pub fn providers(providers: &mut laravel::foundation::Providers) {
     register(providers);
@@ -1734,7 +1734,7 @@ pub async fn checkout(
 }
 ```
 
-Konsumen memegang transaksi HTTP, otorisasi, dan presentasi. `kedondongmasam` hanya
+Konsumen memegang transaksi HTTP, otorisasi, dan presentasi. `matchalatte` hanya
 menjalankan use case.
 
 ---
@@ -1759,7 +1759,7 @@ Tidak ada Cargo workspace gabungan; dependency internal memakai path antar-direk
 ├── sirsakratu-laravel-rust/
 ├── markisaungu-laravel-rust/
 ├── lecibangkok-laravel-rust/
-└── kedondongmasam-laravel-rust/
+└── matchalatte-laravel-rust/
     ├── PLAN.md                  dokumen ini
     ├── Cargo.toml               crate orkestrasi + playground
     ├── playground/              aplikasi integrasi semua provider
@@ -1932,7 +1932,7 @@ Setiap package baru WAJIB diinisialisasi dari template
 - Loyalty earn/redeem.
 - Idempotency.
 
-`kedondongmasam`:
+`matchalatte`:
 
 - Registrasi provider.
 - Facade.
@@ -1984,7 +1984,7 @@ Urutan publish:
 8. `sirsakratu-laravel`
 9. `markisaungu-laravel`
 10. `lecibangkok-laravel`
-11. `kedondongmasam-laravel`
+11. `matchalatte-laravel`
 
 Prasyarat:
 
@@ -1998,7 +1998,7 @@ Versioning:
 
 - Semua crate mulai `0.1.0`.
 - Perubahan breaking menaikkan minor selama `0.x`.
-- `kedondongmasam` mengikuti versi package yang paling tidak stabil.
+- `matchalatte` mengikuti versi package yang paling tidak stabil.
 - Setiap repository memakai versi independen, bukan satu versi global.
 
 ---
@@ -2048,7 +2048,7 @@ Versioning:
 
 ### Fase 6 — Orkestrasi
 
-- `kedondongmasam`.
+- `matchalatte`.
 - Provider, config, facade.
 - Test integrasi semua package.
 - Kriteria: satu provider mendaftarkan semua.
@@ -2063,7 +2063,7 @@ Versioning:
 - Kriteria: semua gate lulus; publish menunggu persetujuan operator.
 
 Catatan: UI, auth, otorisasi, dan aplikasi penuh berada di luar roadmap ini dan
-direncanakan di proyek konsumen setelah `kedondongmasam` stabil.
+direncanakan di proyek konsumen setelah `matchalatte` stabil.
 
 ---
 
@@ -2122,7 +2122,7 @@ Sebuah fase dianggap selesai jika:
 Definisi selesai untuk seluruh proyek:
 
 - Semua fase 0–7 lulus.
-- Facade `kedondongmasam` bisa menjalankan alur: terima barang → produksi → jual → refund →
+- Facade `matchalatte` bisa menjalankan alur: terima barang → produksi → jual → refund →
   tutup shift.
 - Dokumentasi developer dan operator tersedia.
 - Publish dry-run lulus.
@@ -2135,8 +2135,8 @@ Definisi selesai untuk seluruh proyek:
 ### 19.1 Order
 
 ```rust
-use kedondongmasam_laravel::orders::{AddLine, Cashier, NewOrder, Payment};
-use kedondongmasam_laravel::money::Money;
+use matchalatte_laravel::orders::{AddLine, Cashier, NewOrder, Payment};
+use matchalatte_laravel::money::Money;
 
 let order = cashier
     .open(NewOrder {
@@ -2181,7 +2181,7 @@ cashier
 ### 19.2 Penerimaan
 
 ```rust
-use kedondongmasam_laravel::procurement::{NewReceipt, NewReceiptLine, Procurement};
+use matchalatte_laravel::procurement::{NewReceipt, NewReceiptLine, Procurement};
 
 procurement
     .receive(NewReceipt {
@@ -2204,7 +2204,7 @@ procurement
 ### 19.3 Resep
 
 ```rust
-use kedondongmasam_laravel::recipes::Recipes;
+use matchalatte_laravel::recipes::Recipes;
 
 let recipe = recipes
     .resolve(product_item_id, Some(variant_id), at)
