@@ -1747,7 +1747,7 @@ Tidak ada Cargo workspace gabungan; dependency internal memakai path antar-direk
 
 ```text
 /root/project/
-├── karung-laravel-rust/          kernel eksternal, repo `jambubiji-laravel-rust`
+├── jambubiji-laravel-rust/          kernel eksternal, repo `jambubiji-laravel-rust`
 ├── nanasmuda-laravel-rust/       (mesin diskon eksternal)
 ├── dukupalembang-laravel-rust/
 ├── sawomatang-laravel-rust/
@@ -1797,7 +1797,7 @@ Dependency internal di `Cargo.toml`:
 ```toml
 dukupalembang-laravel = { path = "../dukupalembang-laravel-rust" }
 sawomatang-laravel = { path = "../sawomatang-laravel-rust" }
-jambubiji-laravel = { path = "../karung-laravel-rust" }
+jambubiji-laravel = { path = "../jambubiji-laravel-rust" }
 nanasmuda-laravel = { path = "../nanasmuda-laravel-rust" }
 ```
 
