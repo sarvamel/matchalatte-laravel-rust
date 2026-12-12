@@ -6,7 +6,7 @@ Repo target: `sarvamel/matchalatte-laravel-rust`
 Framework: `laravel-rust` 0.3.0
 Rust: 1.99, edition 2024
 Dependency eksternal: `jambubiji-laravel` (ledger), `nanasmuda-laravel` (diskon)
-Cakupan: package abstraksi dan orkestrasi backend. UI penuh dan otorisasi ditunda.
+Cakupan: package abstraksi dan engine core backend. UI penuh dan otorisasi ditunda.
 
 > Catatan nama: `matchalatte` dan nama crate lain di dokumen ini adalah nama kerja.
 > Semua nama sengaja tidak menyiratkan pekerjaan package. Nama bisa diganti sebelum
@@ -50,7 +50,8 @@ Hasil akhir:
 | Mesin diskon | `nanasmuda-laravel` 0.1 |
 | Versi awal package baru | `0.1.0` |
 | Prefix tabel | nama package penuh, mis. `dukupalembang_`, `nanasmadu_`, bukan singkatan |
-| Kepemilikan tugas | package yang memiliki state/invariant; `matchalatte` hanya tugas lintas domain + kontrak publik |
+| Kepemilikan tugas | package yang memiliki state/invariant; `matchalatte` memiliki tugas lintas domain, kontrak publik, dan domain operasionalnya sendiri |
+| Domain `matchalatte` | state operasional lintas domain saja (tutup hari, stocktake, rekonsiliasi, snapshot laporan, onboarding), tanpa duplikasi state package bawah |
 | API publik `matchalatte` | DTO, ID, enum, error, dan event milik sendiri; tanpa tipe/modul/error dependency |
 | Database | SQLite untuk test, PostgreSQL dan MySQL untuk CI dan produksi |
 | Uang | integer minor unit, bukan float, bukan decimal |
@@ -58,7 +59,7 @@ Hasil akhir:
 | Monorepo | Tidak. Setiap package adalah proyek Cargo terpisah di `/root/project/` |
 | Publish | bertahap, urutan topologis, setelah gate lulus |
 | Nama crate | buah, opaque, tidak menjelaskan fungsi |
-| Cakupan | package abstraksi dan orkestrasi backend; UI, auth, otorisasi ditunda |
+| Cakupan | package abstraksi dan engine core backend; UI, auth, otorisasi ditunda |
 
 ---
 
@@ -74,7 +75,7 @@ pemilik tugas.
 | Kernel | Primitive lintas domain, tanpa tabel domain | `jambubiji`, `dukupalembang`, `sawomatang` |
 | Domain | State dan invariant satu bidang; boleh memanggil kernel | `nanasmadu`, `pisangambon`, `manggagedong`, `jeruknipis`, `sirsakratu`, `markisaungu` |
 | Domain transaksional | State satu bidang yang menyentuh banyak domain lebih rendah, tetap pemilik invariant-nya | `lecibangkok` (order, payment, fulfillment, refund) |
-| Komposisi | Kontrak publik, tugas lintas domain, batas transaksi lintas domain | `matchalatte` |
+| Komposisi + domain operasional | Kontrak publik, tugas lintas domain, batas transaksi, dan state operasional yang tidak dimiliki package bawah (tutup hari, stocktake, rekonsiliasi, snapshot laporan, onboarding) | `matchalatte` |
 | Konsumen | HTTP, auth, UI (di luar repo) | aplikasi kafe |
 
 Aturan: lapisan atas boleh tahu lapisan bawah. Lapisan bawah tidak boleh tahu lapisan
@@ -85,7 +86,7 @@ atas. `dukupalembang` tidak boleh tahu `lecibangkok`; `lecibangkok` boleh tahu
 rendah selama tugas itu masih domainnya. `lecibangkok` mengoordinasikan kitchen, ledger,
 kas, loyalitas, dan kupon karena satu transaksi penjualan adalah domain order.
 `matchalatte` mengoordinasikan package-package itu hanya untuk tugas yang melintasi
-domain (bagian 3.1.1).
+domain (bagian 3.1.1), dan menyimpan state operasional yang lahir dari tugas itu sendiri.
 
 #### 3.1.1 ADR: kepemilikan tugas (dikunci 2026-12-12)
 
@@ -98,13 +99,16 @@ Keputusan:
 1. Tugas tinggal di package yang memiliki state dan invariant yang diubahnya.
 2. Package boleh memanggil package lebih rendah untuk menyelesaikan tugas domainnya
    sendiri.
-3. `matchalatte` hanya memiliki: kontrak publik (DTO, ID, enum, error, event, read
+3. `matchalatte` memiliki: kontrak publik (DTO, ID, enum, error, event, read
    model), tugas lintas domain (onboarding, tutup hari, laporan, rekonsiliasi, stocktake),
    komposisi beberapa tugas pemilik, batas transaksi untuk tugas lintas domain, serta
-   provider, config, dan migrasi terpusat.
+   provider, config, dan migrasi terpusat. Ia juga memiliki **domain operasional sendiri**:
+   state dan invariant untuk tutup hari, stocktake, rekonsiliasi, snapshot laporan, dan
+   onboarding, dengan tabel berprefix `matchalatte_`.
 4. `matchalatte` DILARANG menyalin, membungkus ulang, atau memindahkan tugas yang state-nya
-   di package bawah, dan DILARANG mengekspos modul/tipe/error dependency di API
-   publiknya.
+   di package bawah, DILARANG menduplikasi state package bawah di tabelnya, dan DILARANG
+   mengekspos modul/tipe/error dependency di API publiknya. State operasionalnya sendiri
+   hanya untuk konsep yang tidak punya pemilik di package bawah.
 5. `lecibangkok` tetap pemilik `open`, `add_line`, `apply_coupon`, `confirm`, `pay`,
    `fulfill`, `void`, `refund`, dan `totals`. `matchalatte` memanggilnya, bukan menulis
    ulang.
@@ -176,6 +180,8 @@ Aturan:
   atau oleh `matchalatte` untuk tugas yang melintasi beberapa domain, bukan oleh package daun.
 - Tugas lintas domain di `matchalatte` membuka satu transaksi luar; panggilan ke package
   pemilik di dalamnya berjalan sebagai savepoint.
+- Tabel operasional `matchalatte_*` ditulis di transaksi luar yang sama dengan panggilan
+  package pemilik, sehingga status close dan perubahan domain commit bersama.
 - Tidak ada panggilan jaringan di dalam transaksi.
 - Event dan notifikasi dikirim lewat after-commit, bukan di tengah transaksi.
 
@@ -1560,8 +1566,9 @@ Refund:
 
 ### 7.11 `matchalatte-laravel` — komposisi dan kontrak publik
 
-Batas (bagian 3.1.1): `matchalatte` memiliki kontrak publik dan tugas lintas domain. Ia
-tidak memiliki tabel domain dan tidak menyalin tugas milik package bawah.
+Batas (bagian 3.1.1): `matchalatte` memiliki kontrak publik, tugas lintas domain, dan domain
+operasional sendiri. Ia memiliki tabel untuk state operasional yang tidak dimiliki package
+bawah, tetapi tidak menyalin tugas atau state milik package bawah.
 
 Isi:
 
@@ -1571,7 +1578,7 @@ Isi:
 - `src/api/`: DTO input, DTO output, ID, enum, error, event, dan read model milik
   `matchalatte` sendiri.
 - `src/engine/`: tugas lintas domain (onboarding, tutup hari, laporan, rekonsiliasi,
-  stocktake) dan komposisi tugas pemilik.
+  stocktake), komposisi tugas pemilik, dan domain operasional `matchalatte`.
 
 **DILARANG** memakai `pub use <dependency>::*`, menaruh tipe dependency di field,
 parameter, atau return type publik, atau membungkus error dependency sebagai varian
@@ -1626,6 +1633,28 @@ Tugas lintas domain yang menjadi milik `matchalatte`:
 | `reconcile` | order, ledger, dan PO dibandingkan tanpa menulis state baru |
 | `reports` | read model lintas tabel dan lintas domain |
 | `onboard_outlet` | outlet, register, katalog awal, dan resep dibuat bersama |
+
+#### Domain operasional milik `matchalatte`
+
+`matchalatte` menyimpan state yang hanya lahir di level lintas domain. Tabel ini tidak
+menduplikasi state package bawah; isinya status, periode, dan hasil agregasi.
+
+| Konsep | Tabel | State dan invariant |
+| --- | --- | --- |
+| Tutup hari | `matchalatte_day_closes` | Periode, outlet, waktu tutup, total snapshot, status. Satu close per periode dan outlet; idempoten. |
+| Stocktake | `matchalatte_stocktakes`, `matchalatte_stocktake_lines` | Sesi, status, hitungan per item, selisih. Satu sesi aktif per outlet; penyesuaian dikirim lewat service pemilik stok. |
+| Rekonsiliasi | `matchalatte_reconciliations` | Periode, sumber, temuan, status. Satu run idempoten per periode. |
+| Snapshot laporan | `matchalatte_report_snapshots` | Jenis laporan, periode, payload agregat, waktu dibuat. Immutable setelah ditulis. |
+| Onboarding | `matchalatte_onboarding_runs` | Langkah, status, hasil. Satu run aktif per outlet. |
+
+Aturan:
+
+- Semua tabel berprefix `matchalatte_`.
+- Referensi ke outlet, shift, item, atau ledger memakai ID opaque berindeks, tanpa FK lintas
+  package.
+- Menulis state package bawah tetap lewat service pemiliknya, bukan `INSERT`/`UPDATE` langsung.
+- Snapshot laporan boleh menyimpan agregat, tetapi bukan salinan record domain.
+- Migrasi `matchalatte` ikut didaftarkan provider; urutannya setelah semua provider domain.
 
 - Config:
 
@@ -2511,6 +2540,6 @@ Consumer memakai trait dan lookup owner; owner tidak mengenal `AppOrder`.
 | `lecibangkok` | `lecibangkok_orders`, `lecibangkok_order_lines`, `lecibangkok_line_modifiers`, `lecibangkok_payments`, `lecibangkok_refunds`, `lecibangkok_order_discounts`, `lecibangkok_order_events` |
 | `jambubiji` | `jambubiji_balances`, `jambubiji_claims`, `jambubiji_movements` |
 | `nanasmuda` | `nanasmuda_coupons`, `nanasmuda_redemptions` |
+| `matchalatte` | `matchalatte_day_closes`, `matchalatte_stocktakes`, `matchalatte_stocktake_lines`, `matchalatte_reconciliations`, `matchalatte_report_snapshots`, `matchalatte_onboarding_runs` |
 
-Tidak ada tabel untuk `dukupalembang` dan `sawomatang`. Tabel di kode saat ini masih memakai
-prefix pendek di beberapa package; rename mengikuti aturan bagian 8 butir 1.
+Tidak ada tabel untuk `dukupalembang` dan `sawomatang`.
