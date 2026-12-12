@@ -18,7 +18,9 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.timestamps();
 
             table.index(["reconciliation_id"]);
-            table.unique(["reconciliation_id", "kind", "reference"]);
+            table
+                .unique(["reconciliation_id", "kind", "reference"])
+                .name("matchalatte_findings_run_kind_reference_unique");
         })
         .await?;
 

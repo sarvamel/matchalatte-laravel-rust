@@ -276,9 +276,9 @@ async fn refunds_a_paid_order(_app: Application) -> laravel::Result<()> {
 
 #[test]
 fn rejects_an_unknown_reservation_mode() {
-    let config = matchalatte_laravel::MatchaLatteConfig {
+    let config = matchalatte_laravel::MatchalatteConfig {
         reservation_mode: "hold".to_owned(),
-        ..matchalatte_laravel::MatchaLatteConfig::default()
+        ..matchalatte_laravel::MatchalatteConfig::default()
     };
 
     assert!(matches!(
@@ -292,10 +292,10 @@ fn rejects_an_unknown_reservation_mode() {
 
 #[test]
 fn claim_mode_builds_a_cafe() {
-    let config = matchalatte_laravel::MatchaLatteConfig {
+    let config = matchalatte_laravel::MatchalatteConfig {
         reservation_mode: "claim".to_owned(),
         order_hold_minutes: 10,
-        ..matchalatte_laravel::MatchaLatteConfig::default()
+        ..matchalatte_laravel::MatchalatteConfig::default()
     };
     let cafe = Cafe::with_config(config).expect("cafe");
 

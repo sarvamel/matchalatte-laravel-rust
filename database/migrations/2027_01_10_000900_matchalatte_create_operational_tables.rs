@@ -71,7 +71,9 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.string("status").length(32);
             table.timestamps();
 
-            table.index(["outlet_key", "period_start", "period_end"]);
+            table
+                .index(["outlet_key", "period_start", "period_end"])
+                .name("matchalatte_reconciliations_period_index");
         })
         .await?;
 

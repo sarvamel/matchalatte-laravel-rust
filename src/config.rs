@@ -3,7 +3,7 @@ use laravel::config::Section;
 /// Configuration for the cafe backend, read from `MATCHALATTE_*` environment
 /// variables.
 #[derive(Clone, Debug, Section)]
-pub struct MatchaLatteConfig {
+pub struct MatchalatteConfig {
     /// The currency the backend uses when a caller leaves one out.
     #[env("MATCHALATTE_CURRENCY", default = "IDR")]
     pub currency: String,

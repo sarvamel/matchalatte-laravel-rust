@@ -32,6 +32,6 @@ pub use api::{
     ReportSnapshotView, SaleInput, SaleLine, SaleResult, SalesSummaryView, ShiftId, ShiftStatus, ShiftSummaryView,
     StocktakeCount, StocktakeLineView, StocktakeStatus, StocktakeView, TotalsView, VariantId,
 };
-pub use config::MatchaLatteConfig;
+pub use config::MatchalatteConfig;
 pub use engine::{Cafe, Catalog, Kitchen, Loyalty, Operations, Orders, Outlets, Procurement, Reports};
-pub use provider::{MatchaLatteServiceProvider, register};
+pub use provider::{MatchalatteServiceProvider, register};
