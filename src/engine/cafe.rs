@@ -6,7 +6,7 @@ use laravel::container::singleton;
 use lecibangkok_laravel::{Cashier, CashierConfig, ReservationMode};
 
 use crate::api::{CafeError, CafeResult, NewLine, OrderView, SaleInput, SaleResult};
-use crate::config::MatchaLatteConfig;
+use crate::config::MatchalatteConfig;
 use crate::engine::catalog::Catalog;
 use crate::engine::kitchen::Kitchen;
 use crate::engine::loyalty::Loyalty;
@@ -23,7 +23,7 @@ use crate::engine::reports::Reports;
 #[derive(Clone, Debug)]
 pub struct Cafe {
     cashier: Cashier,
-    config: MatchaLatteConfig,
+    config: MatchalatteConfig,
 }
 
 impl Default for Cafe {
@@ -37,7 +37,7 @@ impl Cafe {
     pub fn new() -> Self {
         Self {
             cashier: Cashier::new(),
-            config: MatchaLatteConfig::default(),
+            config: MatchalatteConfig::default(),
         }
     }
 
@@ -46,7 +46,7 @@ impl Cafe {
     /// `reservation_mode` accepts `none` or `claim`; any other value is
     /// rejected. `order_hold_minutes` is clamped to a day and converted to the
     /// cashier's hold in seconds.
-    pub fn with_config(config: MatchaLatteConfig) -> CafeResult<Self> {
+    pub fn with_config(config: MatchalatteConfig) -> CafeResult<Self> {
         let reservation_mode = match config.reservation_mode.trim().to_ascii_lowercase().as_str() {
             "none" => ReservationMode::None,
             "claim" => ReservationMode::Claim,
@@ -68,7 +68,7 @@ impl Cafe {
     }
 
     /// The configuration the cafe was built with.
-    pub fn config(&self) -> &MatchaLatteConfig {
+    pub fn config(&self) -> &MatchalatteConfig {
         &self.config
     }
 
@@ -151,7 +151,7 @@ impl Cafe {
 }
 
 #[singleton]
-async fn cafe(config: Section<MatchaLatteConfig>) -> laravel::Result<Cafe> {
+async fn cafe(config: Section<MatchalatteConfig>) -> laravel::Result<Cafe> {
     match Cafe::with_config((*config).clone()) {
         Ok(cafe) => Ok(cafe),
         Err(error) => Err(laravel::Error::msg(error.to_string())),

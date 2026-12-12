@@ -1574,7 +1574,7 @@ bawah, tetapi tidak menyalin tugas atau state milik package bawah.
 
 Isi:
 
-- `MatchaLatteServiceProvider` untuk config, migrasi terpusat, dan service `Cafe`.
+- `MatchalatteServiceProvider` untuk config, migrasi terpusat, dan service `Cafe`.
 - `pub fn register(providers: &mut laravel::foundation::Providers)` yang mendaftarkan
   semua provider package dengan urutan aman.
 - `src/api/`: DTO input, DTO output, ID, enum, error, event, dan read model milik
@@ -1707,7 +1707,7 @@ Aturan:
 
 ```rust
 #[derive(Clone, Debug, Section)]
-pub struct MatchaLatteConfig {
+pub struct MatchalatteConfig {
     #[env("MATCHALATTE_CURRENCY", default = "IDR")]
     pub currency: String,
     #[env("MATCHALATTE_TAX_RATE_BPS", default = "1100")]
@@ -1728,15 +1728,15 @@ Urutan registrasi provider:
 ```text
 JambubijiServiceProvider
 NanasmudaServiceProvider
-SalakBaliServiceProvider
-NanasMaduServiceProvider
-PisangAmbonServiceProvider
-JerukNipisServiceProvider
-SirsakRatuServiceProvider
-MarkisaUnguServiceProvider
-ManggaGedongServiceProvider
-LeciBangkokServiceProvider
-MatchaLatteServiceProvider
+SalakbaliServiceProvider
+NanasmaduServiceProvider
+PisangambonServiceProvider
+JeruknipisServiceProvider
+SirsakratuServiceProvider
+MarkisaunguServiceProvider
+ManggagedongServiceProvider
+LecibangkokServiceProvider
+MatchalatteServiceProvider
 ```
 
 Package murni (`dukupalembang`, `sawomatang`) tidak punya provider. Jika nanti butuh config, baru
