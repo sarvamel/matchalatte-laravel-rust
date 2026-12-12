@@ -9,3 +9,14 @@ All notable changes to this project are documented here. The format follows
 ### Added
 
 - Initial package scaffold from the `everything-laravel-rust` template.
+- `Cafe` facade with one sub-service per area (`orders`, `catalog`, `kitchen`,
+  `procurement`, `outlets`, `loyalty`, `operations`, `reports`) and the composed `sell` flow.
+- Public contract in `src/api/`: typed IDs, inputs, views, enums, and `CafeError`, with no
+  lower package type in a public signature.
+- Order use cases over the cashier: open, add line, coupon, confirm, pay, fulfill, refund,
+  totals, lookup, and per-shift reads.
+- Operational domain with `matchalatte_day_closes`, `matchalatte_stocktakes`,
+  `matchalatte_stocktake_lines`, `matchalatte_reconciliations`,
+  `matchalatte_report_snapshots`, and `matchalatte_onboarding_runs`.
+- Day close, stocktake, reconciliation, report snapshot, and onboarding use cases; owner
+  writes go through the package that owns the state.

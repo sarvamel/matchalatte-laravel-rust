@@ -262,11 +262,12 @@ Peta package:
 | --- | --- | --- | --- | --- |
 | `salakbali` | `ContactId` | `HasContact` | `contact_id` | `ContactCreated`, `ContactArchived` |
 | `markisaungu` | `MemberId` | `HasMember` | `member_id` | `MemberEnrolled`, `MemberExpired` |
-| `jeruknipis` | `OutletId`, `RegisterId`, `ShiftId` | `HasOutlet`, `HasRegister`, `HasShift` | `outlet_id`, `register_id`, `shift_id` | `OutletClosed` |
-| `nanasmadu` | `ItemId`, `VariantId` | `HasCatalogItem` | `item_id`, `variant_id` | `ItemArchived` |
+| `jeruknipis` | `OutletId`, `RegisterId`, `ShiftId` | `HasOutlet`, `HasRegister`, `HasShift` | `outlet_id`, `register_id`, `shift_id` | `ShiftClosed` |
+| `nanasmadu` | `ItemId`, `VariantId` | `HasCatalogItem` | `item_id`, `variant_id` | `ItemCreated`, `VariantCreated` |
 | `manggagedong` | `BatchId` | `HasBatch` | `batch_id` | `BatchCompleted` |
+| `pisangambon` | `RecipeId` | `HasRecipe` | `recipe_id` | `RecipeActivated` |
 | `jambubiji` | `LedgerOwner` | `HasLedgerAccount` | `ledger_owner` | `LedgerEntryPosted` |
-| `dukupalembang`, `sawomatang`, `pisangambon`, `sirsakratu` | tidak ada record yang dirujuk package lebih tinggi | tidak ada | tidak ada | tidak ada |
+| `dukupalembang`, `sawomatang`, `sirsakratu` | tidak ada record yang dirujuk package lebih tinggi | tidak ada | tidak ada | tidak ada |
 
 Sisi owner, contoh `salakbali`:
 
@@ -442,9 +443,10 @@ order, bukan karena tugasnya boleh naik ke lapisan 5 (bagian 3.1.1).
 
 ### 5.1 Gate DAG
 
-`scripts/check-dag.sh` membaca `cargo metadata` dan membandingkan edge internal dengan
-daftar di `docs/dag.txt`. CI gagal jika ada edge baru yang tidak diizinkan. Ini mencegah
-dependency "sekali pakai" yang perlahan membalik arah.
+Arah dependency diperiksa saat review dengan `cargo metadata`: setiap edge internal
+dibandingkan dengan daftar lapisan di bagian 5. Repo ini belum membawa script gate
+tersendiri. CI package menjalankan compile, clippy, test, dan doc; pemeriksaan edge tetap
+manual sampai script tersedia.
 
 Gate ini hanya menjaga arah dependency. Kepemilikan tugas tidak bisa diperiksa dari graph:
 ia dijaga oleh review arsitektur dengan uji di bagian 3.1.1 dan oleh test kontrak yang
@@ -1596,6 +1598,7 @@ impl Cafe {
     pub fn procurement(&self) -> Procurement;
     pub fn outlets(&self) -> Outlets;
     pub fn loyalty(&self) -> Loyalty;
+    pub fn operations(&self) -> Operations;
     pub fn reports(&self) -> Reports;
 }
 ```
@@ -1614,12 +1617,53 @@ impl Orders {
     pub async fn fulfill(&self, order_id: OrderId, key: &str) -> CafeResult<FulfillmentView>;
     pub async fn refund(&self, order_id: OrderId, input: NewRefund) -> CafeResult<RefundView>;
     pub async fn totals(&self, order_id: OrderId) -> CafeResult<TotalsView>;
+    pub async fn get(&self, order_id: OrderId) -> CafeResult<OrderView>;
+    pub async fn find(&self, order_id: OrderId) -> CafeResult<Option<OrderView>>;
+    pub async fn for_shift(&self, shift_id: ShiftId) -> CafeResult<Vec<OrderView>>;
 }
 
 impl Cafe {
     pub async fn sell(&self, input: SaleInput) -> CafeResult<SaleResult>;
 }
 ```
+
+`for_shift` adalah read model lintas domain: `matchalatte` memanggil
+`Cashier::orders_for_shift`, query milik pemilik state order, lalu memetakan hasilnya ke
+`OrderView`. `lecibangkok` tidak mengenal `matchalatte`.
+
+`Operations` memegang tugas yang tidak punya pemilik tunggal di package bawah:
+
+```rust
+impl Operations {
+    pub async fn close_day(&self, input: NewDayClose) -> CafeResult<DayCloseView>;
+    pub async fn open_stocktake(&self, input: NewStocktake) -> CafeResult<StocktakeView>;
+    pub async fn close_stocktake(&self, stocktake_id: i64, key: &str) -> CafeResult<StocktakeView>;
+    pub async fn reconcile(&self, input: NewReconciliation) -> CafeResult<ReconciliationView>;
+    pub async fn onboard_outlet(&self, input: NewOnboarding) -> CafeResult<OnboardingView>;
+}
+
+impl Reports {
+    pub async fn sales_summary(&self, orders: &[OrderId]) -> CafeResult<SalesSummaryView>;
+    pub async fn snapshot(&self, input: NewReportSnapshot) -> CafeResult<ReportSnapshotView>;
+}
+```
+
+Perilaku yang mengikat implementasi:
+
+- `close_day` membaca order per shift lewat `Orders::for_shift`, menjumlahkan grand total,
+  pembayaran, dan refund, lalu menyimpan satu baris `matchalatte_day_closes`. Kas yang
+  diharapkan hanya menghitung pembayaran tunai dan refund yang menunjuk pembayaran tunai.
+  Idempoten per key; outlet dan tanggal yang sama dengan key lain ditolak.
+- `open_stocktake` membaca kuantitas yang diharapkan dari `jambubiji` lewat service ledger,
+  bukan dari tabel salinan. `close_stocktake` mengirim setiap selisih lewat
+  `Ledger::apply` dengan idempotency key, lalu menutup sesi. Close yang diulang tidak
+  memposting selisih dua kali.
+- `reconcile` hanya menulis baris miliknya. Temuan yang dilaporkan: `payment_mismatch`,
+  `missing_item`, dan `missing_ledger_account`.
+- `Reports::snapshot` menulis satu baris immutable per key; key yang sama mengembalikan
+  snapshot pertama.
+- `onboard_outlet` membuat outlet dan register pertama lewat service pemilik, lalu mencatat
+  run. Satu run per outlet; key yang sama mengembalikan run yang sudah ada.
 
 `sell` adalah komposisi: open → line → confirm → pay → fulfill. Setiap langkah memanggil
 `Orders`, dan `Orders` memanggil `Cashier`. `Cafe` tidak memiliki transisi order sendiri.
@@ -2380,8 +2424,9 @@ Sebuah fase dianggap selesai jika:
 - Test unit, integrasi, dan property lulus.
 - Test PostgreSQL dan MySQL lulus untuk fitur yang memakai lock/constraint.
 - `cargo doc` tanpa warning.
-- `scripts/check-dag.sh` lulus.
-- `scripts/check-prefixes.sh` lulus.
+- Arah dependency internal diperiksa dengan `cargo metadata` dan cocok dengan bagian 5;
+  hanya ID dan key opaque yang menyeberang batas package.
+- Setiap tabel operasional berprefix `matchalatte_` dan tidak menyalin state package bawah.
 - Setiap tugas punya satu pemilik sesuai bagian 3.1.1; `pay`, `fulfill`, dan `refund` tetap
   di `lecibangkok`.
 - API publik `matchalatte` tidak memuat tipe, modul, atau error dependency.

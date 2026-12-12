@@ -11,9 +11,9 @@ Backend kafe untuk [Laravel for Rust](https://crates.io/crates/laravel-rust). Sa
 orkestrasi yang menyatukan katalog, resep, dapur, stok, pembelian, outlet, loyalitas, dan
 order menjadi use case yang siap dipakai aplikasi konsumen.
 
-> **Status 0.1.0.** Kerangka orkestrasi: provider dan modul re-export sudah tersedia; use
-> case `Cafe` dan integrasi end-to-end menyusul sesuai `PLAN.md`. Crate belum
-> dipublikasikan ke crates.io.
+> **Status 0.1.0.** Kontrak publik (`src/api/`), `Cafe` dengan sub-service per area, alur
+> `sell`, dan domain operasional (`Operations`, `Reports`) sudah tersedia dan diuji.
+> Crate belum dipublikasikan ke crates.io.
 
 ## Ringkasan
 
@@ -47,6 +47,28 @@ konsumen.
   penting menerima idempotency key agar retry tidak menggandakan efek.
 - **Package tidak tahu HTTP.** Error domain tidak membawa status HTTP; pemetaan status dan
   otorisasi dilakukan konsumen.
+
+## Pemakaian
+
+```rust
+use matchalatte_laravel::{Cafe, Channel, NewLine, NewOrder, NewPayment, OutletId, PaymentMethod, RegisterId, ShiftId};
+
+let cafe = Cafe::new();
+let order = cafe
+    .orders()
+    .open(NewOrder::new(OutletId::new(1), RegisterId::new(1), ShiftId::new(1), Channel::DineIn, "IDR"))
+    .await?;
+
+cafe.orders().add_line(order.id, NewLine::new(matchalatte_laravel::ItemId::new(1), 2)).await?;
+cafe.orders().confirm(order.id, "order:1:confirm").await?;
+cafe.orders()
+    .pay(order.id, NewPayment::new(PaymentMethod::Cash, 20_000, "IDR").key("order:1:pay"))
+    .await?;
+```
+
+`Cafe` mengembalikan sub-service per area: `orders`, `catalog`, `kitchen`, `procurement`,
+`outlets`, `loyalty`, `operations`, dan `reports`. Setiap tipe input, view, ID, dan error
+milik crate ini; tipe package bawah tidak muncul di signature publik.
 
 ## Lapisan
 

@@ -1,17 +1,17 @@
 use laravel::config::{Config, Env};
+use laravel::container::Registrar;
 use laravel::foundation::{Providers, ServiceProvider};
 
 use jambubiji_laravel::JambubijiServiceProvider;
+use jeruknipis_laravel::JerukNipisServiceProvider;
+use lecibangkok_laravel::LeciBangkokServiceProvider;
+use manggagedong_laravel::ManggaGedongServiceProvider;
+use markisaungu_laravel::MarkisaUnguServiceProvider;
+use nanasmadu_laravel::NanasMaduServiceProvider;
 use nanasmuda_laravel::NanasmudaServiceProvider;
-
-use crate::catalog::NanasMaduServiceProvider;
-use crate::contacts::SalakBaliServiceProvider;
-use crate::kitchen::ManggaGedongServiceProvider;
-use crate::loyalty::MarkisaUnguServiceProvider;
-use crate::orders::LeciBangkokServiceProvider;
-use crate::outlets::JerukNipisServiceProvider;
-use crate::procurement::SirsakRatuServiceProvider;
-use crate::recipes::PisangAmbonServiceProvider;
+use pisangambon_laravel::PisangAmbonServiceProvider;
+use salakbali_laravel::SalakBaliServiceProvider;
+use sirsakratu_laravel::SirsakRatuServiceProvider;
 
 /// Registers the providers for every package this backend owns.
 ///
@@ -31,10 +31,18 @@ pub fn register(providers: &mut Providers) {
     providers.add(MatchaLatteServiceProvider);
 }
 
+laravel::db::migrations!(fn package_migrations = "database/migrations");
+
 /// The orchestration crate's own provider.
 pub struct MatchaLatteServiceProvider;
 
 impl ServiceProvider for MatchaLatteServiceProvider {
+    fn register(&self, app: &mut Registrar) {
+        app.migrations().add(package_migrations());
+
+        app.discover(env!("CARGO_CRATE_NAME"));
+    }
+
     fn config(&self, config: &mut Config, env: &Env) {
         config.discover(env!("CARGO_CRATE_NAME"), env);
     }
