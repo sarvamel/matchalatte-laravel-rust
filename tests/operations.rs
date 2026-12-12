@@ -197,3 +197,47 @@ async fn onboards_an_outlet_once(_app: Application) -> laravel::Result<()> {
 
     Ok(())
 }
+
+#[laravel::test(app = common::create)]
+async fn a_reconciliation_run_is_immutable_per_key(_app: Application) -> laravel::Result<()> {
+    let sale = common::sale("outlet-a").await;
+    let (item, _) = common::stocked("latte", 10_000).await;
+    paid_order(&sale, item, 1, 10_000).await;
+
+    let now: laravel::time::Timestamp = laravel::now().into();
+    let input = NewReconciliation::new(
+        "reconcile-once",
+        &sale.outlet_key,
+        now,
+        now,
+        [ShiftId::new(sale.shift_id)],
+    );
+    let first = cafe().operations().reconcile(input.clone()).await?;
+    assert_eq!(first.finding_count, 1);
+    assert_eq!(first.findings.len(), 1);
+
+    // A later discrepancy must not change a run that already exists.
+    paid_order(&sale, item, 1, 10_000).await;
+
+    let second = cafe().operations().reconcile(input).await?;
+    assert_eq!(second.id, first.id);
+    assert_eq!(second.finding_count, first.finding_count);
+    assert_eq!(second.findings, first.findings);
+
+    Ok(())
+}
+
+#[laravel::test(app = common::create)]
+async fn a_stocktake_rejects_a_repeated_item(_app: Application) -> laravel::Result<()> {
+    let sale = common::sale("outlet-a").await;
+    let (item, _) = common::stocked("latte", 10_000).await;
+
+    let input = NewStocktake::new("count-dup", &sale.outlet_key)
+        .count(ItemId::new(item), 5)
+        .count(ItemId::new(item), 6);
+
+    let error = cafe().operations().open_stocktake(input).await.unwrap_err();
+    assert!(matches!(error, CafeError::InvalidInput { .. }));
+
+    Ok(())
+}

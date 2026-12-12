@@ -17,6 +17,8 @@ All notable changes to this project are documented here. The format follows
   totals, lookup, and per-shift reads.
 - Operational domain with `matchalatte_day_closes`, `matchalatte_stocktakes`,
   `matchalatte_stocktake_lines`, `matchalatte_reconciliations`,
-  `matchalatte_report_snapshots`, and `matchalatte_onboarding_runs`.
+  `matchalatte_reconciliation_findings`, `matchalatte_report_snapshots`, and
+  `matchalatte_onboarding_runs`.
 - Day close, stocktake, reconciliation, report snapshot, and onboarding use cases; owner
-  writes go through the package that owns the state.
+  writes go through the package that owns the state. A reconciliation run and its findings
+  are written together and never recomputed, so a retried key returns the same result.

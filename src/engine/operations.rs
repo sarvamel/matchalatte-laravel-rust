@@ -22,7 +22,7 @@ use crate::api::{
     StocktakeCount, StocktakeLineView, StocktakeStatus, StocktakeView,
 };
 use crate::engine::convert::{catalog_error, db_error, ledger_error, order_error, outlet_error};
-use crate::models::{DayClose, OnboardingRun, Reconciliation, Stocktake, StocktakeLine};
+use crate::models::{DayClose, OnboardingRun, Reconciliation, ReconciliationFinding, Stocktake, StocktakeLine};
 
 /// The operational use cases at the contract boundary.
 #[derive(Clone, Debug)]
@@ -171,6 +171,17 @@ impl Operations {
             });
         }
 
+        let mut seen = std::collections::HashSet::with_capacity(input.counts.len());
+
+        for count in &input.counts {
+            if !seen.insert(count.item_id.get()) {
+                return Err(CafeError::InvalidInput {
+                    field: "counts",
+                    message: format!("item {} appears more than once", count.item_id.get()),
+                });
+            }
+        }
+
         let already_open = Stocktake::query()
             .filter(Stocktake::outlet_key.eq(input.outlet_key.as_str()))
             .filter(Stocktake::status.eq("open"))
@@ -307,10 +318,23 @@ impl Operations {
 
     /// Compares orders, catalogue items, and ledger balances for a period.
     ///
-    /// The run writes only its own row. It reports a payment total that does not
-    /// match the grand total, a sold item the catalogue does not know, and a
-    /// stocked item with no ledger account at the outlet.
+    /// A run is immutable: its findings are written with the row, and calling
+    /// the method again with the same key returns the stored run without reading
+    /// the owners again. It reports a payment total that does not match the
+    /// grand total, a sold item the catalogue does not know, and a stocked item
+    /// with no ledger account at the outlet.
     pub async fn reconcile(&self, input: NewReconciliation) -> CafeResult<ReconciliationView> {
+        if let Some(existing) = Reconciliation::query()
+            .filter(Reconciliation::key.eq(input.key.as_str()))
+            .first()
+            .await
+            .map_err(db_error)?
+        {
+            let findings = reconciliation_findings(existing.id).await?;
+
+            return Ok(reconciliation_view(&existing, findings));
+        }
+
         let mut findings = Vec::new();
         let location = format!("outlet:{}", input.outlet_key);
 
@@ -378,44 +402,36 @@ impl Operations {
         let finding_count = findings.len() as i64;
         let key = input.key.clone();
 
-        let stored = Reconciliation::query()
-            .filter(Reconciliation::key.eq(key.as_str()))
-            .first()
-            .await
-            .map_err(db_error)?;
+        let outcome: laravel::Result<Reconciliation> = db::transaction(async |_tx: &mut Transaction<'_>| {
+            let row = create!(Reconciliation {
+                key,
+                outlet_key: input.outlet_key.clone(),
+                period_start: input.period_start,
+                period_end: input.period_end,
+                sources: "order,ledger,catalog".to_owned(),
+                finding_count,
+                status: reconciliation_status(status).to_owned(),
+                ..
+            })
+            .await?;
 
-        let row = match stored {
-            Some(row) => row,
-            None => {
-                let outcome: laravel::Result<Reconciliation> = db::transaction(async |_tx: &mut Transaction<'_>| {
-                    let row = create!(Reconciliation {
-                        key,
-                        outlet_key: input.outlet_key.clone(),
-                        period_start: input.period_start,
-                        period_end: input.period_end,
-                        sources: "order,ledger,catalog".to_owned(),
-                        finding_count,
-                        status: reconciliation_status(status).to_owned(),
-                        ..
-                    })
-                    .await?;
-
-                    Ok(row)
+            for finding in &findings {
+                create!(ReconciliationFinding {
+                    reconciliation_id: row.id,
+                    kind: finding.kind.clone(),
+                    reference: finding.reference.clone(),
+                    ..
                 })
-                .await;
-
-                resolve(outcome)?
+                .await?;
             }
-        };
 
-        Ok(ReconciliationView {
-            id: row.id,
-            key: row.key,
-            outlet_key: row.outlet_key,
-            status,
-            finding_count: row.finding_count,
-            findings,
+            Ok(row)
         })
+        .await;
+
+        let row = resolve(outcome)?;
+
+        Ok(reconciliation_view(&row, findings))
     }
 
     /// Creates an outlet and its first register, then records the run.
@@ -590,6 +606,42 @@ fn reconciliation_status(value: ReconciliationStatus) -> &'static str {
         ReconciliationStatus::Balanced => "balanced",
         ReconciliationStatus::Findings => "findings",
     }
+}
+
+fn reconciliation_status_from(value: &str) -> ReconciliationStatus {
+    if value == "findings" {
+        ReconciliationStatus::Findings
+    } else {
+        ReconciliationStatus::Balanced
+    }
+}
+
+fn reconciliation_view(row: &Reconciliation, findings: Vec<ReconciliationFindingView>) -> ReconciliationView {
+    ReconciliationView {
+        id: row.id,
+        key: row.key.clone(),
+        outlet_key: row.outlet_key.clone(),
+        status: reconciliation_status_from(&row.status),
+        finding_count: row.finding_count,
+        findings,
+    }
+}
+
+async fn reconciliation_findings(reconciliation_id: i64) -> CafeResult<Vec<ReconciliationFindingView>> {
+    ReconciliationFinding::query()
+        .filter(ReconciliationFinding::reconciliation_id.eq(reconciliation_id))
+        .order_by(ReconciliationFinding::id)
+        .get()
+        .await
+        .map_err(db_error)
+        .map(|rows| {
+            rows.into_iter()
+                .map(|row| ReconciliationFindingView {
+                    kind: row.kind,
+                    reference: row.reference,
+                })
+                .collect()
+        })
 }
 
 fn onboarding_view(row: &OnboardingRun) -> CafeResult<OnboardingView> {

@@ -1658,8 +1658,9 @@ Perilaku yang mengikat implementasi:
   bukan dari tabel salinan. `close_stocktake` mengirim setiap selisih lewat
   `Ledger::apply` dengan idempotency key, lalu menutup sesi. Close yang diulang tidak
   memposting selisih dua kali.
-- `reconcile` hanya menulis baris miliknya. Temuan yang dilaporkan: `payment_mismatch`,
-  `missing_item`, dan `missing_ledger_account`.
+- `reconcile` menulis run dan temuannya dalam satu transaksi, lalu tidak menghitung ulang.
+  Key yang sama mengembalikan run tersimpan tanpa membaca owner lagi. Temuan yang
+  dilaporkan: `payment_mismatch`, `missing_item`, dan `missing_ledger_account`.
 - `Reports::snapshot` menulis satu baris immutable per key; key yang sama mengembalikan
   snapshot pertama.
 - `onboard_outlet` membuat outlet dan register pertama lewat service pemilik, lalu mencatat
@@ -1674,7 +1675,7 @@ Tugas lintas domain yang menjadi milik `matchalatte`:
 | --- | --- |
 | `close_day` | shift, penjualan, kas, dan stok berada di empat package |
 | `stocktake` | katalog, ledger, dan outlet harus cocok dalam satu transaksi |
-| `reconcile` | order, ledger, dan PO dibandingkan tanpa menulis state baru |
+| `reconcile` | order, ledger, dan katalog dibandingkan lintas domain; hasilnya disimpan sebagai run |
 | `reports` | read model lintas tabel dan lintas domain |
 | `onboard_outlet` | outlet, register, katalog awal, dan resep dibuat bersama |
 
@@ -1687,7 +1688,7 @@ menduplikasi state package bawah; isinya status, periode, dan hasil agregasi.
 | --- | --- | --- |
 | Tutup hari | `matchalatte_day_closes` | Periode, outlet, waktu tutup, total snapshot, status. Satu close per periode dan outlet; idempoten. |
 | Stocktake | `matchalatte_stocktakes`, `matchalatte_stocktake_lines` | Sesi, status, hitungan per item, selisih. Satu sesi aktif per outlet; penyesuaian dikirim lewat service pemilik stok. |
-| Rekonsiliasi | `matchalatte_reconciliations` | Periode, sumber, temuan, status. Satu run idempoten per periode. |
+| Rekonsiliasi | `matchalatte_reconciliations`, `matchalatte_reconciliation_findings` | Periode, sumber, status, dan temuan per run. Satu run idempoten per key; temuan ditulis bersama run dan tidak dihitung ulang. |
 | Snapshot laporan | `matchalatte_report_snapshots` | Jenis laporan, periode, payload agregat, waktu dibuat. Immutable setelah ditulis. |
 | Onboarding | `matchalatte_onboarding_runs` | Langkah, status, hasil. Satu run aktif per outlet. |
 
@@ -2585,6 +2586,6 @@ Consumer memakai trait dan lookup owner; owner tidak mengenal `AppOrder`.
 | `lecibangkok` | `lecibangkok_orders`, `lecibangkok_order_lines`, `lecibangkok_line_modifiers`, `lecibangkok_payments`, `lecibangkok_refunds`, `lecibangkok_order_discounts`, `lecibangkok_order_events` |
 | `jambubiji` | `jambubiji_balances`, `jambubiji_claims`, `jambubiji_movements` |
 | `nanasmuda` | `nanasmuda_coupons`, `nanasmuda_redemptions` |
-| `matchalatte` | `matchalatte_day_closes`, `matchalatte_stocktakes`, `matchalatte_stocktake_lines`, `matchalatte_reconciliations`, `matchalatte_report_snapshots`, `matchalatte_onboarding_runs` |
+| `matchalatte` | `matchalatte_day_closes`, `matchalatte_stocktakes`, `matchalatte_stocktake_lines`, `matchalatte_reconciliations`, `matchalatte_reconciliation_findings`, `matchalatte_report_snapshots`, `matchalatte_onboarding_runs` |
 
 Tidak ada tabel untuk `dukupalembang` dan `sawomatang`.

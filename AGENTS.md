@@ -57,7 +57,9 @@ Langkah wajib:
 - Arah dependency hanya dari lapisan atas ke lapisan bawah; DAG ada di `PLAN.md`.
 - DILARANG membuat siklus antar-package.
 - DILARANG memakai foreign key antar-package. Gunakan ID/opaque key dan validasi service.
-- Prefix tabel mengikuti nama buah package (`duku_`, `nanas_`, `leci_`).
+- Prefix tabel, kolom rujukan, nama migrasi, index, key idempotency, cache, event, command,
+  env, dan namespace memakai nama package penuh (`dukupalembang_`, `nanasmadu_`,
+  `lecibangkok:`), bukan singkatan.
 
 ## 5. Gate kualitas
 
