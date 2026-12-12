@@ -1,11 +1,29 @@
 //! Orchestration crate for the cafe backend.
 //!
-//! [`register`] wires every package provider into one application, and the
-//! modules below re-export each package under a functional name. The crate owns
-//! no domain tables and no use cases yet.
+//! [`register`] wires every package provider into one application, [`Cafe`]
+//! runs the use cases that span more than one package, and the modules below
+//! re-export each package under a functional name. The crate owns no domain
+//! tables.
+//!
+//! ```no_run
+//! use laravel::Application;
+//! use matchalatte_laravel::register;
+//!
+//! let _app = Application::configure()
+//!     .with_providers(|providers| {
+//!         register(providers);
+//!     })
+//!     .create();
+//! ```
 
+mod cafe;
+mod config;
+mod error;
 mod provider;
 
+pub use cafe::Cafe;
+pub use config::MatchaLatteConfig;
+pub use error::{CafeError, CafeResult};
 pub use provider::{MatchaLatteServiceProvider, register};
 
 /// Money, currency, tax, and rounding primitives.

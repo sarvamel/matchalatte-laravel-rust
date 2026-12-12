@@ -1,13 +1,12 @@
 use laravel::Application;
 use laravel::foundation::ApplicationBuilder;
 
-use matchalatte_laravel::{MatchaLatteServiceProvider, register};
+use matchalatte_laravel::register;
 
 pub(crate) fn configure() -> ApplicationBuilder {
     Application::configure()
         .with_providers(|providers| {
             register(providers);
-            providers.add(MatchaLatteServiceProvider);
         })
         .with_routing(|routing, _| {
             routing.web(|route| {
