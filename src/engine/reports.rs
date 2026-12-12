@@ -57,8 +57,13 @@ impl Reports {
         }
 
         let mut summary = SalesSummaryView::default();
+        let mut read_shifts = std::collections::HashSet::with_capacity(input.shift_ids.len());
 
         for shift_id in &input.shift_ids {
+            if !read_shifts.insert(shift_id.get()) {
+                continue;
+            }
+
             for order in self.orders.for_shift(*shift_id).await? {
                 if matches!(order.status, OrderStatus::Draft | OrderStatus::Void) {
                     continue;

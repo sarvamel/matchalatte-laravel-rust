@@ -241,3 +241,70 @@ async fn a_stocktake_rejects_a_repeated_item(_app: Application) -> laravel::Resu
 
     Ok(())
 }
+
+#[laravel::test(app = common::create)]
+async fn a_day_close_reads_a_shift_once_even_when_it_repeats(_app: Application) -> laravel::Result<()> {
+    let sale = common::sale("outlet-a").await;
+    let (item, _) = common::stocked("latte", 10_000).await;
+    paid_order(&sale, item, 1, 10_000).await;
+
+    let shift = ShiftId::new(sale.shift_id);
+    let close = cafe()
+        .operations()
+        .close_day(NewDayClose::new(
+            "close-dup",
+            &sale.outlet_key,
+            "2026-12-12",
+            [shift, shift],
+        ))
+        .await?;
+
+    assert_eq!(close.order_count, 1);
+    assert_eq!(close.sales_total, 10_000);
+
+    Ok(())
+}
+
+#[laravel::test(app = common::create)]
+async fn a_reconciliation_reads_a_shift_once_even_when_it_repeats(_app: Application) -> laravel::Result<()> {
+    let sale = common::sale("outlet-a").await;
+    let (item, _) = common::stocked("latte", 10_000).await;
+    paid_order(&sale, item, 1, 10_000).await;
+
+    let now: laravel::time::Timestamp = laravel::now().into();
+    let shift = ShiftId::new(sale.shift_id);
+    let run = cafe()
+        .operations()
+        .reconcile(NewReconciliation::new(
+            "reconcile-dup",
+            &sale.outlet_key,
+            now,
+            now,
+            [shift, shift],
+        ))
+        .await?;
+
+    assert_eq!(run.finding_count, 1);
+    assert_eq!(run.findings.len(), 1);
+
+    Ok(())
+}
+
+#[laravel::test(app = common::create)]
+async fn a_snapshot_reads_a_shift_once_even_when_it_repeats(_app: Application) -> laravel::Result<()> {
+    let sale = common::sale("outlet-a").await;
+    let (item, _) = common::stocked("latte", 10_000).await;
+    paid_order(&sale, item, 1, 10_000).await;
+
+    let now: laravel::time::Timestamp = laravel::now().into();
+    let shift = ShiftId::new(sale.shift_id);
+    let snapshot = cafe()
+        .reports()
+        .snapshot(NewReportSnapshot::sales("snapshot-dup", now, now, [shift, shift]))
+        .await?;
+
+    assert_eq!(snapshot.order_count, 1);
+    assert_eq!(snapshot.grand_total, 10_000);
+
+    Ok(())
+}

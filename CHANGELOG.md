@@ -22,3 +22,5 @@ All notable changes to this project are documented here. The format follows
 - Day close, stocktake, reconciliation, report snapshot, and onboarding use cases; owner
   writes go through the package that owns the state. A reconciliation run and its findings
   are written together and never recomputed, so a retried key returns the same result.
+- A shift identifier that repeats in a close, reconciliation, or snapshot input is read
+  once, so totals and findings are not doubled.

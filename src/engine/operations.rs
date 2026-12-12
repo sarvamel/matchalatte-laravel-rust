@@ -71,8 +71,13 @@ impl Operations {
         }
 
         let mut totals = DayTotals::default();
+        let mut counted_shifts = std::collections::HashSet::with_capacity(input.shift_ids.len());
 
         for shift_id in &input.shift_ids {
+            if !counted_shifts.insert(shift_id.get()) {
+                continue;
+            }
+
             let orders = self
                 .cashier
                 .orders_for_shift(shift_id.get())
@@ -337,8 +342,13 @@ impl Operations {
 
         let mut findings = Vec::new();
         let location = format!("outlet:{}", input.outlet_key);
+        let mut read_shifts = std::collections::HashSet::with_capacity(input.shift_ids.len());
 
         for shift_id in &input.shift_ids {
+            if !read_shifts.insert(shift_id.get()) {
+                continue;
+            }
+
             let orders = self
                 .cashier
                 .orders_for_shift(shift_id.get())

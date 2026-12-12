@@ -1665,6 +1665,8 @@ Perilaku yang mengikat implementasi:
   snapshot pertama.
 - `onboard_outlet` membuat outlet dan register pertama lewat service pemilik, lalu mencatat
   run. Satu run per outlet; key yang sama mengembalikan run yang sudah ada.
+- Daftar `shift_ids` pada `close_day`, `reconcile`, dan `Reports::snapshot` dibaca satu
+  kali per run: ID shift yang berulang tidak menghitung order atau temuan dua kali.
 
 `sell` adalah komposisi: open → line → confirm → pay → fulfill. Setiap langkah memanggil
 `Orders`, dan `Orders` memanggil `Cashier`. `Cafe` tidak memiliki transisi order sendiri.
