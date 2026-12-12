@@ -1,7 +1,7 @@
 # Rencana Besar `matchalatte-laravel`
 
-Status: draft arsitektur, belum ada kode
-Tanggal: 2026-12-11
+Status: arsitektur berjalan; `Cafe` dan test integrasi sudah ada, lapisan API publik sedang direfactor
+Tanggal: 2026-12-11, diperbarui 2026-12-12
 Repo target: `sarvamel/matchalatte-laravel-rust`
 Framework: `laravel-rust` 0.3.0
 Rust: 1.99, edition 2024
@@ -18,8 +18,9 @@ Cakupan: package abstraksi dan orkestrasi backend. UI penuh dan otorisasi ditund
 
 `matchalatte-laravel` adalah sistem kafe yang disusun dari package kecil, bukan satu
 crate besar. Setiap package punya satu tanggung jawab, tabel sendiri, dan daftar
-dependency yang lebih rendah. Package utama hanya mengorkestrasi; ia tidak menyimpan
-stok, uang, atau resep sendiri.
+dependency yang lebih rendah. Package utama hanya mengomposisi tugas lintas domain dan
+memegang kontrak publik; ia tidak menyimpan stok, uang, atau resep sendiri, dan tidak
+mengambil alih tugas yang sudah punya pemilik di bawahnya (bagian 3.1.1).
 
 Batas keras:
 
@@ -33,7 +34,8 @@ Batas keras:
 Hasil akhir:
 
 1. Sekumpulan crate reusable dengan versi dan rilis terpisah.
-2. Satu crate orkestrasi `matchalatte-laravel` yang menyatukan package menjadi use case backend.
+2. Satu crate komposisi `matchalatte-laravel` yang menyatukan package menjadi use case backend
+   dan memegang kontrak publik.
 3. Kontrak backend yang siap dipakai aplikasi lain. Aplikasi penuh, UI, dan otorisasi
    tidak termasuk cakupan; itu fase terpisah setelah package stabil.
 
@@ -47,7 +49,9 @@ Hasil akhir:
 | Kernel kuantitas | `jambubiji-laravel` 0.1 |
 | Mesin diskon | `nanasmuda-laravel` 0.1 |
 | Versi awal package baru | `0.1.0` |
-| Prefix tabel | nama buah, mis. `duku_`, `nanas_` |
+| Prefix tabel | nama package penuh, mis. `dukupalembang_`, `nanasmadu_`, bukan singkatan |
+| Kepemilikan tugas | package yang memiliki state/invariant; `matchalatte` hanya tugas lintas domain + kontrak publik |
+| API publik `matchalatte` | DTO, ID, enum, error, dan event milik sendiri; tanpa tipe/modul/error dependency |
 | Database | SQLite untuk test, PostgreSQL dan MySQL untuk CI dan produksi |
 | Uang | integer minor unit, bukan float, bukan decimal |
 | Kuantitas ledger | integer satuan dasar per item |
@@ -60,17 +64,64 @@ Hasil akhir:
 
 ## 3. Prinsip arsitektur
 
-### 3.1 Kernel, domain, orkestrasi
+### 3.1 Posisi package: kedalaman graph, bukan label lapisan
 
-| Lapisan | Isi | Contoh |
+Kedalaman package diturunkan dari graph dependency. Label hanya menjelaskan peran, bukan
+pemilik tugas.
+
+| Peran | Isi | Contoh |
 | --- | --- | --- |
-| Kernel | Primitive lintas domain | `jambubiji` saldo/movement/claim, `dukupalembang` uang, `sawomatang` satuan |
-| Domain | Aturan satu bidang | `nanasmadu` katalog, `pisangambon` resep, `sirsakratu` pembelian |
-| Orkestrasi | Menyatukan domain menjadi use case | `lecibangkok` order, `matchalatte` facade |
-| Konsumen | HTTP, auth, UI (ditunda) | proyek terpisah |
+| Kernel | Primitive lintas domain, tanpa tabel domain | `jambubiji`, `dukupalembang`, `sawomatang` |
+| Domain | State dan invariant satu bidang; boleh memanggil kernel | `nanasmadu`, `pisangambon`, `manggagedong`, `jeruknipis`, `sirsakratu`, `markisaungu` |
+| Domain transaksional | State satu bidang yang menyentuh banyak domain lebih rendah, tetap pemilik invariant-nya | `lecibangkok` (order, payment, fulfillment, refund) |
+| Komposisi | Kontrak publik, tugas lintas domain, batas transaksi lintas domain | `matchalatte` |
+| Konsumen | HTTP, auth, UI (di luar repo) | aplikasi kafe |
 
 Aturan: lapisan atas boleh tahu lapisan bawah. Lapisan bawah tidak boleh tahu lapisan
-atas. `dukupalembang` tidak boleh tahu `lecibangkok`; `lecibangkok` boleh tahu `dukupalembang`.
+atas. `dukupalembang` tidak boleh tahu `lecibangkok`; `lecibangkok` boleh tahu
+`dukupalembang`.
+
+**Orkestrasi bukan lapisan.** Setiap package boleh mengoordinasikan package yang lebih
+rendah selama tugas itu masih domainnya. `lecibangkok` mengoordinasikan kitchen, ledger,
+kas, loyalitas, dan kupon karena satu transaksi penjualan adalah domain order.
+`matchalatte` mengoordinasikan package-package itu hanya untuk tugas yang melintasi
+domain (bagian 3.1.1).
+
+#### 3.1.1 ADR: kepemilikan tugas (dikunci 2026-12-12)
+
+Konteks: rencana awal menaruh `lecibangkok` dan `matchalatte` di satu baris "orkestrasi",
+lalu mengusulkan memindahkan `pay`, `fulfill`, dan `refund` ke `matchalatte`. Usulan itu
+salah: ketiga tugas mengubah state order, dan state itu milik `lecibangkok`.
+
+Keputusan:
+
+1. Tugas tinggal di package yang memiliki state dan invariant yang diubahnya.
+2. Package boleh memanggil package lebih rendah untuk menyelesaikan tugas domainnya
+   sendiri.
+3. `matchalatte` hanya memiliki: kontrak publik (DTO, ID, enum, error, event, read
+   model), tugas lintas domain (onboarding, tutup hari, laporan, rekonsiliasi, stocktake),
+   komposisi beberapa tugas pemilik, batas transaksi untuk tugas lintas domain, serta
+   provider, config, dan migrasi terpusat.
+4. `matchalatte` DILARANG menyalin, membungkus ulang, atau memindahkan tugas yang state-nya
+   di package bawah, dan DILARANG mengekspos modul/tipe/error dependency di API
+   publiknya.
+5. `lecibangkok` tetap pemilik `open`, `add_line`, `apply_coupon`, `confirm`, `pay`,
+   `fulfill`, `void`, `refund`, dan `totals`. `matchalatte` memanggilnya, bukan menulis
+   ulang.
+
+Uji keputusan untuk tugas baru, diterapkan berurutan:
+
+| Pertanyaan | Jika ya |
+| --- | --- |
+| Package mana yang memiliki state/invariant yang diubah? | Taruh tugas di sana. |
+| Butuh dua domain selevel atau lebih tanpa pemilik tunggal? | `matchalatte`. |
+| Read model atau laporan lintas domain? | `matchalatte`. |
+| Memindahkannya memisahkan invariant dari state? | Jangan pindahkan; komposisi dari atas. |
+| Alasannya hanya "package atas menghubungkan semuanya"? | Bukan alasan. Tolak. |
+
+Konsekuensi: `Cafe` boleh memiliki alur `sell` (open → line → confirm → pay → fulfill),
+tetapi setiap langkah memanggil `Cashier`. `Cafe` tidak memiliki `pay`, `fulfill`, atau
+`refund` sendiri.
 
 ### 3.2 Dependency organik
 
@@ -81,8 +132,10 @@ Dependency mengikuti arti, bukan selera:
 - `manggagedong` butuh `pisangambon`, `sawomatang`, dan `jambubiji` untuk mengeksekusi resep.
 - `sirsakratu` butuh `salakbali`, `nanasmadu`, `sawomatang`, `dukupalembang`, dan `jambubiji` untuk penerimaan.
 - `lecibangkok` butuh `nanasmadu`, `pisangambon`, `manggagedong`, `dukupalembang`, `sawomatang`, `jambubiji`, `nanasmuda`,
-  `salakbali`, `markisaungu`, dan `jeruknipis` untuk satu transaksi penjualan.
-- `matchalatte` butuh semuanya, karena ia adalah pintu masuk.
+  `salakbali`, `markisaungu`, dan `jeruknipis` untuk satu transaksi penjualan. Itu orkestrasi
+  di dalam domain order, bukan pelanggaran hierarki.
+- `matchalatte` butuh semuanya untuk komposisi lintas domain dan kontrak publik, bukan untuk
+  mengambil alih tugas domain.
 
 Yang dilarang:
 
@@ -90,6 +143,8 @@ Yang dilarang:
 - `nanasmadu` bergantung pada `lecibangkok`.
 - `manggagedong` menyimpan saldo stok sendiri.
 - `lecibangkok` menulis tabel `jambubiji_*` langsung, selain lewat `Ledger`.
+- `matchalatte` menulis ulang `pay`, `fulfill`, atau `refund` milik `lecibangkok`.
+- `matchalatte` memakai tipe, modul, atau error dependency di signature publiknya.
 - Dua package saling bergantung.
 
 ### 3.3 Satu sumber kebenaran
@@ -117,8 +172,10 @@ Yang dilarang:
 Aturan:
 
 - Operasi yang menulis lebih dari satu baris wajib berada dalam transaksi.
-- Transaksi luar dipegang oleh orkestrator (`lecibangkok`, `sirsakratu`, `manggagedong`), bukan oleh
-  package daun.
+- Transaksi luar dipegang oleh pemilik tugas (`lecibangkok`, `sirsakratu`, `manggagedong`),
+  atau oleh `matchalatte` untuk tugas yang melintasi beberapa domain, bukan oleh package daun.
+- Tugas lintas domain di `matchalatte` membuka satu transaksi luar; panggilan ke package
+  pemilik di dalamnya berjalan sebagai savepoint.
 - Tidak ada panggilan jaringan di dalam transaksi.
 - Event dan notifikasi dikirim lewat after-commit, bukan di tengah transaksi.
 
@@ -171,7 +228,125 @@ Format key yang dipakai lintas package:
 | `po:<po_key>` | reference pembelian | `po:01J9Z5C0` |
 | `receipt:<receipt_key>` | reference penerimaan | `receipt:01J9Z6K3` |
 
-Ledger tidak tahu arti key. Package yang membuat key yang tahu artinya.
+Ledger tidak tahu arti key. Package yang membuat key yang tahu artinya. Cara consumer menempelkan
+modelnya ke record pemilik dijelaskan di bagian 3.7.
+
+### 3.7 API integrasi konsumen
+
+Kunci opaque saja tidak cukup. Konsumen butuh cara alami untuk menempelkan modelnya ke
+record yang dimiliki package rendah, seperti `HasRoles` dan `HasPermissions` pada
+spatie/laravel-permission: package menyediakan trait, model konsumen mengimplementasikannya,
+dan package tidak pernah mengenal model itu.
+
+Setiap package yang memiliki record yang dirujuk package lebih tinggi menyediakan:
+
+| Bagian | Isi | Contoh |
+| --- | --- | --- |
+| ID bertipe | Newtype untuk setiap ID yang dirujuk | `ContactId`, `MemberId`, `OutletId`, `ItemId`, `LedgerOwner` |
+| Nama | Nama tabel, kolom kunci, dan kolom rujukan sebagai konstanta | `salakbali_contacts`, `contact_id` |
+| Trait rujukan | Trait yang diimplementasikan model konsumen, hanya memakai tipe owner | `HasContact`, `HasMember`, `HasOutlet`, `HasCatalogItem`, `HasLedgerAccount` |
+| Lookup service | Method service owner yang menerima trait atau ID bertipe | `Contacts::for_owner`, `Loyalty::member_for`, `Outlets::for_owner` |
+| Fragmen migrasi | Helper yang menambah kolom rujukan berindeks, tanpa FK lintas package | `contact_column(table)` |
+| Event after-commit | Event domain yang didengar konsumen | `ContactArchived`, `MemberEnrolled` |
+| Batch read | Lookup banyak ID untuk laporan tanpa join lintas tabel | `Contacts::by_ids`, `Members::by_ids` |
+
+Peta package:
+
+| Package | ID bertipe | Trait | Kolom rujukan | Event |
+| --- | --- | --- | --- | --- |
+| `salakbali` | `ContactId` | `HasContact` | `contact_id` | `ContactCreated`, `ContactArchived` |
+| `markisaungu` | `MemberId` | `HasMember` | `member_id` | `MemberEnrolled`, `MemberExpired` |
+| `jeruknipis` | `OutletId`, `RegisterId`, `ShiftId` | `HasOutlet`, `HasRegister`, `HasShift` | `outlet_id`, `register_id`, `shift_id` | `OutletClosed` |
+| `nanasmadu` | `ItemId`, `VariantId` | `HasCatalogItem` | `item_id`, `variant_id` | `ItemArchived` |
+| `manggagedong` | `BatchId` | `HasBatch` | `batch_id` | `BatchCompleted` |
+| `jambubiji` | `LedgerOwner` | `HasLedgerAccount` | `ledger_owner` | `LedgerEntryPosted` |
+| `dukupalembang`, `sawomatang`, `pisangambon`, `sirsakratu` | tidak ada record yang dirujuk package lebih tinggi | tidak ada | tidak ada | tidak ada |
+
+Sisi owner, contoh `salakbali`:
+
+```rust
+use laravel::db::schema::Blueprint;
+
+pub struct ContactId(i64);
+
+impl ContactId {
+    pub fn new(value: i64) -> Self { Self(value) }
+    pub fn get(self) -> i64 { self.0 }
+}
+
+pub const CONTACT_TABLE: &str = "salakbali_contacts";
+pub const CONTACT_COLUMN: &str = "contact_id";
+
+pub trait HasContact {
+    fn contact_id(&self) -> Option<ContactId>;
+}
+
+impl Contacts {
+    pub async fn for_owner(&self, owner: &impl HasContact) -> SalakResult<Option<Contact>> {
+        match owner.contact_id() {
+            Some(id) => self.find(id.get()).await,
+            None => Ok(None),
+        }
+    }
+
+    pub async fn by_ids(&self, ids: &[ContactId]) -> SalakResult<Vec<Contact>> {
+        let raw: Vec<i64> = ids.iter().map(|id| id.get()).collect();
+        self.find_many(&raw).await
+    }
+}
+
+pub fn contact_column(table: &mut Blueprint) {
+    table.big_integer(CONTACT_COLUMN).nullable();
+    table.index([CONTACT_COLUMN]);
+}
+```
+
+Sisi konsumen, contoh model `Order` di `lecibangkok`:
+
+```rust
+use laravel::model::{BelongsTo, model};
+use salakbali_laravel::{Contact, ContactId, HasContact, contact_column};
+
+#[model(table = "lecibangkok_orders")]
+pub struct Order {
+    pub id: i64,
+    pub contact_id: Option<i64>,
+    // ...
+    #[belongs_to(foreign_key = "contact_id")]
+    pub contact: BelongsTo<Option<Contact>>,
+}
+
+impl HasContact for Order {
+    fn contact_id(&self) -> Option<ContactId> {
+        self.contact_id.map(ContactId::new)
+    }
+}
+```
+
+Aturan:
+
+1. **Opt-in oleh konsumen.** Owner tidak mewajibkan consumer mewarisi tipe owner atau membaca
+   tabel owner. Consumer mengimplementasikan trait pada modelnya sendiri dan mendeklarasikan
+   relasi ke model publik owner.
+2. **Owner tetap otoritatif.** Lookup memanggil service owner. Helper integrasi tidak menyalin
+   record atau menyimpan sumber kebenaran kedua.
+3. **Tanpa referensi balik.** Trait, konstanta, dokumentasi, dan test owner tidak menyebut nama
+   package atau model consumer. Trait yang diimplementasikan consumer adalah satu-satunya titik
+   ekstensi.
+4. **Satu konvensi kolom.** Owner mengekspor nama dan tipe kolom rujukan; consumer memakainya
+   apa adanya. Referensi lintas package berupa ID opaque berindeks, bukan foreign key database.
+5. **Permukaan kecil.** Hanya accessor, lookup, dan event yang dipakai consumer. Tidak ada
+   registry callback, objek observer, atau hook spekulatif; event after-commit adalah hook.
+6. **Entry package hanya menyusun.** `matchalatte` boleh memanggil helper trait saat menyusun
+   alur, tetapi tidak me-re-export trait owner atau menaruh tipe owner di API publiknya
+   (bagian 3.1 dan 7.11).
+7. **ID bertipe wajib.** Signature publik memakai newtype, bukan `i64` telanjang, supaya
+   `ContactId` tidak tertukar dengan `MemberId`.
+8. **Test kontrak.** Satu test di package consumer hanya mengimpor permukaan publik owner dan
+   membuktikan trait, lookup, serta fragmen migrasi bekerja (bagian 14.2).
+
+Uji keputusan: jika consumer tidak bisa menempelkan modelnya tanpa mengimpor modul tabel owner
+atau mengetahui skema owner, package owner belum punya permukaan integrasi.
 
 ---
 
@@ -189,7 +364,7 @@ Ledger tidak tahu arti key. Package yang membuat key yang tahu artinya.
 6. Direktori repository setiap package WAJIB `<crate>-rust`, sehingga berakhiran
    `-laravel-rust` (contoh: crate `dukupalembang-laravel`, direktori
    `dukupalembang-laravel-rust`).
-7. Pengecualian absurd hanya untuk orkestrasi: `matchalatte` (matcha latte),
+7. Pengecualian absurd hanya untuk package komposisi: `matchalatte` (matcha latte),
    dipilih agar tidak menyiratkan fungsi.
 
 ### 4.2 Peta nama
@@ -206,7 +381,7 @@ Ledger tidak tahu arti key. Package yang membuat key yang tahu artinya.
 | `sirsakratu-laravel` | pembelian dan penerimaan | `PurchaseOrder`, `Receipt`, `Bill` |
 | `markisaungu-laravel` | loyalitas dan poin | `Member`, `Tier`, `PointEntry` |
 | `lecibangkok-laravel` | order dan kasir | `Order`, `OrderLine`, `Payment`, `Refund` |
-| `matchalatte-laravel` | orkestrasi dan facade | `Cafe`, `CafeError`, `register` |
+| `matchalatte-laravel` | komposisi lintas domain dan kontrak publik | `Cafe`, `CafeError`, `register` |
 
 Semua nama di atas sudah dicek kosong di crates.io sebagai nama crate tersebut dan di
 GitHub sebagai `sarvamel/<nama>-laravel-rust`. Pengecekan dilakukan 2026-12-11.
@@ -255,13 +430,19 @@ Konsumen memakai `matchalatte` sebagai dependency. Konsumen tidak berada di repo
 tidak dihitung sebagai lapisan DAG.
 
 Catatan: `sirsakratu` berada di lapisan 2 karena hanya butuh item master, bukan resep.
-`markisaungu` di lapisan 1 karena hanya butuh kontak dan uang.
+`markisaungu` di lapisan 1 karena hanya butuh kontak dan uang. Lapisan menyatakan arah
+panggilan, bukan pemilik tugas: `lecibangkok` berada di lapisan 4 karena ia pemilik state
+order, bukan karena tugasnya boleh naik ke lapisan 5 (bagian 3.1.1).
 
 ### 5.1 Gate DAG
 
 `scripts/check-dag.sh` membaca `cargo metadata` dan membandingkan edge internal dengan
 daftar di `docs/dag.txt`. CI gagal jika ada edge baru yang tidak diizinkan. Ini mencegah
 dependency "sekali pakai" yang perlahan membalik arah.
+
+Gate ini hanya menjaga arah dependency. Kepemilikan tugas tidak bisa diperiksa dari graph:
+ia dijaga oleh review arsitektur dengan uji di bagian 3.1.1 dan oleh test kontrak yang
+memastikan API publik `matchalatte` bebas tipe dependency.
 
 ---
 
@@ -319,7 +500,7 @@ Aturan:
 
 ### 6.3 Item dan ledger key
 
-`nanas_items` adalah item master. Setiap item punya:
+`nanasmadu_items` adalah item master. Setiap item punya:
 
 - `id` integer,
 - `key` string unik,
@@ -489,7 +670,7 @@ Test:
 
 ### 7.3 `salakbali-laravel` — kontak
 
-Tabel: `salak_contacts`.
+Tabel: `salakbali_contacts`.
 
 | Kolom | Tipe | Aturan |
 | --- | --- | --- |
@@ -528,14 +709,14 @@ Aturan:
 
 Tabel:
 
-- `nanas_items`
-- `nanas_products`
-- `nanas_variants`
-- `nanas_modifier_groups`
-- `nanas_modifiers`
-- `nanas_prices`
+- `nanasmadu_items`
+- `nanasmadu_products`
+- `nanasmadu_variants`
+- `nanasmadu_modifier_groups`
+- `nanasmadu_modifiers`
+- `nanasmadu_prices`
 
-#### `nanas_items`
+#### `nanasmadu_items`
 
 | Kolom | Tipe | Aturan |
 | --- | --- | --- |
@@ -548,12 +729,12 @@ Tabel:
 | `active` | boolean | |
 | `created_at`, `updated_at` | timestamp | |
 
-#### `nanas_products`
+#### `nanasmadu_products`
 
 | Kolom | Tipe | Aturan |
 | --- | --- | --- |
 | `id` | integer | primary key |
-| `item_id` | integer | unik, referensi `nanas_items` |
+| `item_id` | integer | unik, referensi `nanasmadu_items` |
 | `category` | string | |
 | `description` | text nullable | |
 | `stock_mode` | string | `prepared`, `stocked`, `service` |
@@ -562,18 +743,18 @@ Tabel:
 | `active` | boolean | |
 | `created_at`, `updated_at` | timestamp | |
 
-#### `nanas_variants`
+#### `nanasmadu_variants`
 
 | Kolom | Tipe | Aturan |
 | --- | --- | --- |
 | `id` | integer | primary key |
-| `product_id` | integer | referensi `nanas_products` |
+| `product_id` | integer | referensi `nanasmadu_products` |
 | `key` | string | unik per produk |
 | `name` | string | mis. `Large`, `Hot` |
 | `sort` | integer | |
 | `active` | boolean | |
 
-#### `nanas_modifier_groups`
+#### `nanasmadu_modifier_groups`
 
 | Kolom | Tipe | Aturan |
 | --- | --- | --- |
@@ -585,24 +766,24 @@ Tabel:
 | `required` | boolean | |
 | `active` | boolean | |
 
-#### `nanas_modifiers`
+#### `nanasmadu_modifiers`
 
 | Kolom | Tipe | Aturan |
 | --- | --- | --- |
 | `id` | integer | primary key |
-| `group_id` | integer | referensi `nanas_modifier_groups` |
+| `group_id` | integer | referensi `nanasmadu_modifier_groups` |
 | `key` | string | unik per group |
 | `name` | string | |
 | `price_delta` | integer | minor unit |
 | `currency` | string | |
 | `active` | boolean | |
 
-#### `nanas_prices`
+#### `nanasmadu_prices`
 
 | Kolom | Tipe | Aturan |
 | --- | --- | --- |
 | `id` | integer | primary key |
-| `product_id` | integer | referensi `nanas_products` |
+| `product_id` | integer | referensi `nanasmadu_products` |
 | `variant_id` | integer nullable | null = semua varian |
 | `outlet_key` | string nullable | null = semua outlet |
 | `channel` | string | `dine_in`, `takeaway`, `delivery` |
@@ -657,11 +838,11 @@ Aturan item:
 
 Tabel:
 
-- `pisang_recipes`
-- `pisang_recipe_lines`
-- `pisang_modifier_effects`
+- `pisangambon_recipes`
+- `pisangambon_recipe_lines`
+- `pisangambon_modifier_effects`
 
-#### `pisang_recipes`
+#### `pisangambon_recipes`
 
 | Kolom | Tipe | Aturan |
 | --- | --- | --- |
@@ -680,12 +861,12 @@ Tabel:
 | `effective_to` | timestamp nullable | |
 | `created_at`, `updated_at` | timestamp | |
 
-#### `pisang_recipe_lines`
+#### `pisangambon_recipe_lines`
 
 | Kolom | Tipe | Aturan |
 | --- | --- | --- |
 | `id` | integer | primary key |
-| `recipe_id` | integer | referensi `pisang_recipes` |
+| `recipe_id` | integer | referensi `pisangambon_recipes` |
 | `item_id` | integer | bahan |
 | `quantity` | integer | dalam `unit` |
 | `unit` | string | kode satuan |
@@ -693,13 +874,13 @@ Tabel:
 | `stage` | string | `prep`, `final` |
 | `optional` | boolean | default false |
 
-#### `pisang_modifier_effects`
+#### `pisangambon_modifier_effects`
 
 | Kolom | Tipe | Aturan |
 | --- | --- | --- |
 | `id` | integer | primary key |
-| `recipe_id` | integer | referensi `pisang_recipes` |
-| `modifier_id` | integer | referensi `nanas_modifiers` |
+| `recipe_id` | integer | referensi `pisangambon_recipes` |
+| `modifier_id` | integer | referensi `nanasmadu_modifiers` |
 | `item_id` | integer | bahan yang berubah |
 | `quantity_delta` | integer | boleh negatif |
 | `unit` | string | kode satuan |
@@ -768,13 +949,13 @@ Pesan 2 Latte + extra shot:
 
 Tabel:
 
-- `mangga_batches`
-- `mangga_batch_movements`
-- `mangga_fulfillments`
-- `mangga_fulfillment_lines`
-- `mangga_waste`
+- `manggagedong_batches`
+- `manggagedong_batch_movements`
+- `manggagedong_fulfillments`
+- `manggagedong_fulfillment_lines`
+- `manggagedong_waste`
 
-#### `mangga_batches`
+#### `manggagedong_batches`
 
 Batch adalah produksi terencana, mis. menyeduh 5 liter cold brew.
 
@@ -792,7 +973,7 @@ Batch adalah produksi terencana, mis. menyeduh 5 liter cold brew.
 | `reference` | string nullable | |
 | `created_at`, `updated_at` | timestamp | |
 
-#### `mangga_batch_movements`
+#### `manggagedong_batch_movements`
 
 | Kolom | Tipe | Aturan |
 | --- | --- | --- |
@@ -804,7 +985,7 @@ Batch adalah produksi terencana, mis. menyeduh 5 liter cold brew.
 | `movement_id` | integer nullable | ID movement `jambubiji` |
 | `created_at` | timestamp | |
 
-#### `mangga_fulfillments`
+#### `manggagedong_fulfillments`
 
 Fulfillment adalah konsumsi resep untuk satu baris order, tanpa membuat batch.
 
@@ -820,7 +1001,7 @@ Fulfillment adalah konsumsi resep untuk satu baris order, tanpa membuat batch.
 | `status` | string | `done`, `reversed` |
 | `created_at`, `updated_at` | timestamp | |
 
-#### `mangga_fulfillment_lines`
+#### `manggagedong_fulfillment_lines`
 
 | Kolom | Tipe | Aturan |
 | --- | --- | --- |
@@ -831,7 +1012,7 @@ Fulfillment adalah konsumsi resep untuk satu baris order, tanpa membuat batch.
 | `movement_id` | integer nullable | ID movement `jambubiji` |
 | `created_at` | timestamp | |
 
-#### `mangga_waste`
+#### `manggagedong_waste`
 
 | Kolom | Tipe | Aturan |
 | --- | --- | --- |
@@ -870,19 +1051,19 @@ Aturan:
   fulfillment `reversed`. Ini dipakai saat refund.
 - `record_waste` memakai kind `waste`.
 - Semua movement menyimpan `movement_id` agar bisa diaudit.
-- Tidak ada saldo stok di tabel `mangga_*`.
+- Tidak ada saldo stok di tabel `manggagedong_*`.
 
 ### 7.7 `jeruknipis-laravel` — outlet, register, shift
 
 Tabel:
 
-- `jeruk_outlets`
-- `jeruk_registers`
-- `jeruk_shifts`
-- `jeruk_cash_counts`
-- `jeruk_cash_movements`
+- `jeruknipis_outlets`
+- `jeruknipis_registers`
+- `jeruknipis_shifts`
+- `jeruknipis_cash_counts`
+- `jeruknipis_cash_movements`
 
-#### `jeruk_outlets`
+#### `jeruknipis_outlets`
 
 | Kolom | Tipe | Aturan |
 | --- | --- | --- |
@@ -896,7 +1077,7 @@ Tabel:
 | `active` | boolean | |
 | `created_at`, `updated_at` | timestamp | |
 
-#### `jeruk_registers`
+#### `jeruknipis_registers`
 
 | Kolom | Tipe | Aturan |
 | --- | --- | --- |
@@ -906,7 +1087,7 @@ Tabel:
 | `name` | string | |
 | `active` | boolean | |
 
-#### `jeruk_shifts`
+#### `jeruknipis_shifts`
 
 | Kolom | Tipe | Aturan |
 | --- | --- | --- |
@@ -924,7 +1105,7 @@ Tabel:
 | `difference` | integer nullable | minor unit |
 | `created_at`, `updated_at` | timestamp | |
 
-#### `jeruk_cash_counts`
+#### `jeruknipis_cash_counts`
 
 | Kolom | Tipe | Aturan |
 | --- | --- | --- |
@@ -935,7 +1116,7 @@ Tabel:
 | `count` | integer | |
 | `created_at` | timestamp | |
 
-#### `jeruk_cash_movements`
+#### `jeruknipis_cash_movements`
 
 | Kolom | Tipe | Aturan |
 | --- | --- | --- |
@@ -975,14 +1156,14 @@ Aturan:
 
 Tabel:
 
-- `sirsak_purchase_orders`
-- `sirsak_po_lines`
-- `sirsak_receipts`
-- `sirsak_receipt_lines`
-- `sirsak_bills`
-- `sirsak_bill_payments`
+- `sirsakratu_purchase_orders`
+- `sirsakratu_po_lines`
+- `sirsakratu_receipts`
+- `sirsakratu_receipt_lines`
+- `sirsakratu_bills`
+- `sirsakratu_bill_payments`
 
-#### `sirsak_purchase_orders`
+#### `sirsakratu_purchase_orders`
 
 | Kolom | Tipe | Aturan |
 | --- | --- | --- |
@@ -997,7 +1178,7 @@ Tabel:
 | `notes` | text nullable | |
 | `created_at`, `updated_at` | timestamp | |
 
-#### `sirsak_po_lines`
+#### `sirsakratu_po_lines`
 
 | Kolom | Tipe | Aturan |
 | --- | --- | --- |
@@ -1011,7 +1192,7 @@ Tabel:
 | `received_quantity` | integer | satuan dasar |
 | `created_at`, `updated_at` | timestamp | |
 
-#### `sirsak_receipts`
+#### `sirsakratu_receipts`
 
 | Kolom | Tipe | Aturan |
 | --- | --- | --- |
@@ -1024,7 +1205,7 @@ Tabel:
 | `notes` | text nullable | |
 | `created_at`, `updated_at` | timestamp | |
 
-#### `sirsak_receipt_lines`
+#### `sirsakratu_receipt_lines`
 
 | Kolom | Tipe | Aturan |
 | --- | --- | --- |
@@ -1040,7 +1221,7 @@ Tabel:
 | `movement_id` | integer nullable | ID movement `jambubiji` |
 | `created_at` | timestamp | |
 
-#### `sirsak_bills`
+#### `sirsakratu_bills`
 
 | Kolom | Tipe | Aturan |
 | --- | --- | --- |
@@ -1054,7 +1235,7 @@ Tabel:
 | `status` | string | `open`, `partial`, `paid`, `void` |
 | `created_at`, `updated_at` | timestamp | |
 
-#### `sirsak_bill_payments`
+#### `sirsakratu_bill_payments`
 
 | Kolom | Tipe | Aturan |
 | --- | --- | --- |
@@ -1083,7 +1264,7 @@ Aturan penerimaan:
 1. Hanya PO `ordered` atau `partial` yang bisa diterima.
 2. `accepted_quantity + rejected_quantity <= sisa quantity PO line`.
 3. `accepted_quantity` menulis `jambubiji.apply` positif:
-   - item: `nanas_items.ledger_key`
+   - item: `nanasmadu_items.ledger_key`
    - location: `store:<outlet_key>` atau `outlet:<key>`
    - kind: `receive`
    - reference: `po:<key>`
@@ -1096,11 +1277,11 @@ Aturan penerimaan:
 
 Tabel:
 
-- `markisa_tiers`
-- `markisa_members`
-- `markisa_point_entries`
+- `markisaungu_tiers`
+- `markisaungu_members`
+- `markisaungu_point_entries`
 
-#### `markisa_tiers`
+#### `markisaungu_tiers`
 
 | Kolom | Tipe | Aturan |
 | --- | --- | --- |
@@ -1111,7 +1292,7 @@ Tabel:
 | `benefits` | json | |
 | `active` | boolean | |
 
-#### `markisa_members`
+#### `markisaungu_members`
 
 | Kolom | Tipe | Aturan |
 | --- | --- | --- |
@@ -1124,7 +1305,7 @@ Tabel:
 | `active` | boolean | |
 | `created_at`, `updated_at` | timestamp | |
 
-#### `markisa_point_entries`
+#### `markisaungu_point_entries`
 
 | Kolom | Tipe | Aturan |
 | --- | --- | --- |
@@ -1168,15 +1349,15 @@ Aturan:
 
 Tabel:
 
-- `leci_orders`
-- `leci_order_lines`
-- `leci_line_modifiers`
-- `leci_payments`
-- `leci_refunds`
-- `leci_order_discounts`
-- `leci_order_events`
+- `lecibangkok_orders`
+- `lecibangkok_order_lines`
+- `lecibangkok_line_modifiers`
+- `lecibangkok_payments`
+- `lecibangkok_refunds`
+- `lecibangkok_order_discounts`
+- `lecibangkok_order_events`
 
-#### `leci_orders`
+#### `lecibangkok_orders`
 
 | Kolom | Tipe | Aturan |
 | --- | --- | --- |
@@ -1208,7 +1389,7 @@ Tabel:
 | `voided_at` | timestamp nullable | |
 | `created_at`, `updated_at` | timestamp | |
 
-#### `leci_order_lines`
+#### `lecibangkok_order_lines`
 
 | Kolom | Tipe | Aturan |
 | --- | --- | --- |
@@ -1227,7 +1408,7 @@ Tabel:
 | `status` | string | `active`, `void`, `refunded` |
 | `notes` | text nullable | |
 
-#### `leci_line_modifiers`
+#### `lecibangkok_line_modifiers`
 
 | Kolom | Tipe | Aturan |
 | --- | --- | --- |
@@ -1237,7 +1418,7 @@ Tabel:
 | `quantity` | integer | default 1 |
 | `price_delta` | integer | minor unit |
 
-#### `leci_payments`
+#### `lecibangkok_payments`
 
 | Kolom | Tipe | Aturan |
 | --- | --- | --- |
@@ -1251,7 +1432,7 @@ Tabel:
 | `paid_at` | timestamp | |
 | `idempotency_key` | string nullable | unik |
 
-#### `leci_refunds`
+#### `lecibangkok_refunds`
 
 | Kolom | Tipe | Aturan |
 | --- | --- | --- |
@@ -1264,7 +1445,7 @@ Tabel:
 | `refunded_at` | timestamp nullable | |
 | `idempotency_key` | string nullable | unik |
 
-#### `leci_order_discounts`
+#### `lecibangkok_order_discounts`
 
 | Kolom | Tipe | Aturan |
 | --- | --- | --- |
@@ -1278,7 +1459,7 @@ Tabel:
 | `revoked_at` | timestamp nullable | |
 | `created_at` | timestamp | |
 
-#### `leci_order_events`
+#### `lecibangkok_order_events`
 
 | Kolom | Tipe | Aturan |
 | --- | --- | --- |
@@ -1306,6 +1487,10 @@ impl Cashier {
 }
 ```
 
+`Cashier` adalah pemilik domain order. `pay`, `fulfill`, dan `refund` mengubah state order,
+jadi ketiganya tetap di sini. `matchalatte` memanggil `Cashier` dan tidak menyalin
+logikanya (bagian 3.1.1).
+
 State machine:
 
 ```text
@@ -1323,7 +1508,7 @@ Aturan transisi:
 - `paid` hanya boleh fulfill, void (dengan alasan), atau refund.
 - `fulfilled` hanya boleh refund.
 - `void` dan `refunded` final.
-- Setiap transisi menulis `leci_order_events`.
+- Setiap transisi menulis `lecibangkok_order_events`.
 
 Perhitungan total:
 
@@ -1373,42 +1558,74 @@ Refund:
 - Refund tunai mencatat `jeruk.record_cash` negatif.
 - Status order menjadi `partially_refunded` atau `refunded`.
 
-### 7.11 `matchalatte-laravel` — orkestrasi
+### 7.11 `matchalatte-laravel` — komposisi dan kontrak publik
+
+Batas (bagian 3.1.1): `matchalatte` memiliki kontrak publik dan tugas lintas domain. Ia
+tidak memiliki tabel domain dan tidak menyalin tugas milik package bawah.
 
 Isi:
 
-- `MatchaLatteServiceProvider` untuk config dan facade `Cafe`.
+- `MatchaLatteServiceProvider` untuk config, migrasi terpusat, dan service `Cafe`.
 - `pub fn register(providers: &mut laravel::foundation::Providers)` yang mendaftarkan
   semua provider package dengan urutan aman.
-- Modul re-export:
+- `src/api/`: DTO input, DTO output, ID, enum, error, event, dan read model milik
+  `matchalatte` sendiri.
+- `src/engine/`: tugas lintas domain (onboarding, tutup hari, laporan, rekonsiliasi,
+  stocktake) dan komposisi tugas pemilik.
 
-```rust
-pub mod money { pub use dukupalembang_laravel::*; }
-pub mod units { pub use sawomatang_laravel::*; }
-pub mod contacts { pub use salakbali_laravel::*; }
-pub mod catalog { pub use nanasmadu_laravel::*; }
-pub mod recipes { pub use pisangambon_laravel::*; }
-pub mod kitchen { pub use manggagedong_laravel::*; }
-pub mod outlets { pub use jeruknipis_laravel::*; }
-pub mod procurement { pub use sirsakratu_laravel::*; }
-pub mod loyalty { pub use markisaungu_laravel::*; }
-pub mod orders { pub use lecibangkok_laravel::*; }
-```
+**DILARANG** memakai `pub use <dependency>::*`, menaruh tipe dependency di field,
+parameter, atau return type publik, atau membungkus error dependency sebagai varian
+`CafeError`. Peta input dan error dilakukan di batas `matchalatte`.
 
-- `Cafe` facade:
+Bentuk API: `Cafe` dengan sub-service per area, bukan satu struct raksasa.
 
 ```rust
 pub struct Cafe;
 
 impl Cafe {
-    pub async fn open_order(&self, input: NewOrder) -> Result<Order, CafeError>;
-    pub async fn checkout(&self, order_id: i64, payment: Payment) -> Result<Order, CafeError>;
-    pub async fn fulfill(&self, order_id: i64, idempotency_key: &str) -> Result<FulfillmentResult, CafeError>;
-    pub async fn receive_stock(&self, input: NewReceipt) -> Result<ReceiptResult, CafeError>;
-    pub async fn produce(&self, input: NewBatch) -> Result<BatchResult, CafeError>;
-    pub async fn close_shift(&self, shift_id: i64, counted_cash: i64) -> Result<ShiftSummary, CafeError>;
+    pub fn orders(&self) -> Orders;
+    pub fn catalog(&self) -> Catalog;
+    pub fn kitchen(&self) -> Kitchen;
+    pub fn procurement(&self) -> Procurement;
+    pub fn outlets(&self) -> Outlets;
+    pub fn loyalty(&self) -> Loyalty;
+    pub fn reports(&self) -> Reports;
 }
 ```
+
+`Orders` adalah permukaan tipis milik `matchalatte` di atas `lecibangkok::Cashier`:
+DTO-nya milik `matchalatte`, sedangkan state machine, `pay`, `fulfill`, dan `refund`
+tetap dieksekusi `Cashier`.
+
+```rust
+impl Orders {
+    pub async fn open(&self, input: NewOrder) -> CafeResult<OrderView>;
+    pub async fn add_line(&self, order_id: OrderId, input: NewLine) -> CafeResult<LineView>;
+    pub async fn apply_coupon(&self, order_id: OrderId, code: &str) -> CafeResult<DiscountView>;
+    pub async fn confirm(&self, order_id: OrderId, key: &str) -> CafeResult<OrderView>;
+    pub async fn pay(&self, order_id: OrderId, payment: NewPayment) -> CafeResult<PaymentView>;
+    pub async fn fulfill(&self, order_id: OrderId, key: &str) -> CafeResult<FulfillmentView>;
+    pub async fn refund(&self, order_id: OrderId, input: NewRefund) -> CafeResult<RefundView>;
+    pub async fn totals(&self, order_id: OrderId) -> CafeResult<TotalsView>;
+}
+
+impl Cafe {
+    pub async fn sell(&self, input: SaleInput) -> CafeResult<SaleResult>;
+}
+```
+
+`sell` adalah komposisi: open → line → confirm → pay → fulfill. Setiap langkah memanggil
+`Orders`, dan `Orders` memanggil `Cashier`. `Cafe` tidak memiliki transisi order sendiri.
+
+Tugas lintas domain yang menjadi milik `matchalatte`:
+
+| Tugas | Alasan |
+| --- | --- |
+| `close_day` | shift, penjualan, kas, dan stok berada di empat package |
+| `stocktake` | katalog, ledger, dan outlet harus cocok dalam satu transaksi |
+| `reconcile` | order, ledger, dan PO dibandingkan tanpa menulis state baru |
+| `reports` | read model lintas tabel dan lintas domain |
+| `onboard_outlet` | outlet, register, katalog awal, dan resep dibuat bersama |
 
 - Config:
 
@@ -1435,14 +1652,14 @@ Urutan registrasi provider:
 ```text
 JambubijiServiceProvider
 NanasmudaServiceProvider
-SalakServiceProvider
-NanasServiceProvider
-PisangServiceProvider
-JerukServiceProvider
-SirsakServiceProvider
-MarkisaServiceProvider
-ManggaServiceProvider
-LeciServiceProvider
+SalakBaliServiceProvider
+NanasMaduServiceProvider
+PisangAmbonServiceProvider
+JerukNipisServiceProvider
+SirsakRatuServiceProvider
+MarkisaUnguServiceProvider
+ManggaGedongServiceProvider
+LeciBangkokServiceProvider
 MatchaLatteServiceProvider
 ```
 
@@ -1453,7 +1670,11 @@ tambahkan.
 
 ## 8. Model data: aturan umum
 
-1. Semua tabel punya prefix nama crate.
+1. Semua tabel, nama file migrasi, index/constraint eksplisit, dan prefix key memakai nama
+   package penuh: `salakbali_contacts`, `nanasmadu_items`, `lecibangkok_orders`,
+   `lecibangkok:order:…`. Bentuk pendek (`salakbali_`, `nanasmadu_`, `lecibangkok_`) adalah drift yang
+   wajib di-rename sebelum rilis pertama. Contoh tabel di bagian 7 dan 20 masih menampilkan
+   bentuk pendek dan sedang dalam proses rename; aturan ini yang berlaku.
 2. Tidak ada foreign key lintas package.
 3. Foreign key dalam satu package wajib.
 4. Semua uang memakai `integer` minor unit dan kolom `currency`.
@@ -1466,8 +1687,8 @@ tambahkan.
 10. Nama migration memakai prefix crate:
 
 ```text
-2027_01_10_000100_salak_create_contacts_table.rs
-2027_01_10_000200_nanas_create_items_table.rs
+2027_01_10_000100_salakbali_create_contacts_table.rs
+2027_01_10_000200_nanasmadu_create_catalog_tables.rs
 ```
 
 ### 8.1 Tabel konsumen
@@ -1664,11 +1885,13 @@ user, peran, atau bentuk request HTTP.
 
 | Kontrak | Isi |
 | --- | --- |
-| Service | API async bertipe untuk setiap use case |
+| Service | API async bertipe untuk setiap use case, diakses lewat `cafe.orders()`, `cafe.catalog()`, dst. |
+| Kontrak publik | DTO, ID, enum, error, dan event milik `matchalatte`; tanpa tipe dependency |
 | Provider | `register(&mut Providers)` yang mendaftarkan semua provider |
 | Config | `#[derive(Section)]` dengan env dan default |
 | Migrasi | Migrasi asli per package, dijalankan `app.migrations().add(...)` |
 | Event | Event domain after-commit untuk efek samping |
+| API integrasi | ID bertipe, trait `Has*`, lookup, konstanta kolom, fragmen migrasi, dan event per package pemilik record (bagian 3.7) |
 | Error | Enum error per package, tanpa status HTTP |
 | Test helper | Setup database dan provider untuk test integrasi |
 
@@ -1680,9 +1903,10 @@ user, peran, atau bentuk request HTTP.
 | Auth dan sesi | Tabel `users`, login, reset password |
 | Otorisasi | Peran dan outlet diperiksa sebelum memanggil service |
 | UI | Halaman POS, admin, laporan |
-| Schedule | Memanggil `markisa.expire`, laporan, dan job lain |
+| Schedule | Memanggil `cafe.loyalty().expire`, laporan, dan job lain |
 | Queue | Membungkus operasi berat seperti render struk |
 | Audit aktor | Menyimpan user yang melakukan aksi di tabel konsumen |
+| Model dan relasi | Mengimplementasikan trait `HasContact`, `HasMember`, `HasOutlet`, `HasCatalogItem`, dan `HasLedgerAccount` pada model konsumen, lalu memakai fragmen migrasi owner |
 
 ### 12.4 Aturan otorisasi
 
@@ -1708,16 +1932,15 @@ Schedule tidak dimiliki package. Konsumen memanggil service pada jam yang dipili
 
 | Panggilan | Saran jadwal |
 | --- | --- |
-| `markisa.expire(now)` | harian 02:00 |
-| `leci.open_orders(outlet)` | dashboard, tiap request |
-| laporan penjualan | harian 23:30 |
-| laporan stok rendah | setiap 6 jam |
+| `cafe.loyalty().expire(now)` | harian 02:00 |
+| `cafe.orders().open_orders(outlet)` | dashboard, tiap request |
+| `cafe.reports().sales_daily(day)` | harian 23:30 |
+| `cafe.reports().low_stock()` | setiap 6 jam |
 
 ### 12.6 Contoh integrasi backend
 
 ```rust
-use matchalatte_laravel::orders::{FulfillmentResult, Order, Payment};
-use matchalatte_laravel::{register, Cafe, CafeError};
+use matchalatte_laravel::{register, Cafe, CafeError, NewOrder, NewPayment, OrderView};
 
 pub fn providers(providers: &mut laravel::foundation::Providers) {
     register(providers);
@@ -1725,17 +1948,20 @@ pub fn providers(providers: &mut laravel::foundation::Providers) {
 
 pub async fn checkout(
     cafe: &Cafe,
-    order_id: i64,
-    payment: Payment,
-) -> Result<(Order, FulfillmentResult), CafeError> {
-    let order = cafe.checkout(order_id, payment).await?;
-    let done = cafe.fulfill(order.id, "lecibangkok:order:01J9Z8M2:fulfill").await?;
-    Ok((order, done))
+    input: NewOrder,
+    payment: NewPayment,
+) -> Result<OrderView, CafeError> {
+    let order = cafe.orders().open(input).await?;
+    cafe.orders().confirm(order.id, "lecibangkok:order:01J9Z8M2:confirm").await?;
+    cafe.orders().pay(order.id, payment).await?;
+    cafe.orders().fulfill(order.id, "lecibangkok:order:01J9Z8M2:fulfill").await?;
+    Ok(order)
 }
 ```
 
-Konsumen memegang transaksi HTTP, otorisasi, dan presentasi. `matchalatte` hanya
-menjalankan use case.
+Konsumen hanya mengimpor `matchalatte_laravel`. Tidak ada `use lecibangkok_laravel::…`,
+tidak ada tipe dependency di signature konsumen. Konsumen memegang transaksi HTTP,
+otorisasi, dan presentasi; `matchalatte` menjalankan use case.
 
 ---
 
@@ -1761,7 +1987,7 @@ Tidak ada Cargo workspace gabungan; dependency internal memakai path antar-direk
 ├── lecibangkok-laravel-rust/
 └── matchalatte-laravel-rust/
     ├── PLAN.md                  dokumen ini
-    ├── Cargo.toml               crate orkestrasi + playground
+    ├── Cargo.toml               crate komposisi + playground
     ├── playground/              aplikasi integrasi semua provider
     └── ...
 ```
@@ -1937,6 +2163,16 @@ Setiap package baru WAJIB diinisialisasi dari template
 - Registrasi provider.
 - Facade.
 - Alur end-to-end: terima barang → resep → jual → refund → tutup shift.
+- Komposisi memanggil lookup trait owner tanpa me-re-export trait atau tipe owner.
+
+API integrasi, untuk setiap package owner di bagian 3.7:
+
+- Model consumer di dalam test mengimplementasikan trait `Has*`; lookup mengembalikan record
+  yang sama dengan ID bertipe.
+- Fragmen migrasi menghasilkan kolom nullable berindeks tanpa foreign key lintas package.
+- `by_ids` mengembalikan semua record yang diminta tanpa duplikasi.
+- Event terkirim setelah commit.
+- Test hanya mengimpor permukaan publik owner; source owner tidak menyebut consumer.
 
 ### 14.3 Aturan test
 
@@ -1966,8 +2202,8 @@ Job dijalankan di setiap repository package:
 | `package` | `cargo package` untuk crate package tersebut |
 | `template` | `just test-template` untuk package baru |
 
-Repository orkestrasi menjalankan job yang sama, dengan path dependency ke direktori
-sibling. Gate DAG dan prefix dijalankan di repository orkestrasi selama package masih
+Repository komposisi menjalankan job yang sama, dengan path dependency ke direktori
+sibling. Gate DAG dan prefix dijalankan di repository komposisi selama package masih
 berupa path dependency.
 
 ### 15.2 Rilis
@@ -2046,12 +2282,15 @@ Versioning:
 - Test state machine, diskon, pajak, split payment, void, refund.
 - Kriteria: alur end-to-end lulus.
 
-### Fase 6 — Orkestrasi
+### Fase 6 — Komposisi dan kontrak publik
 
 - `matchalatte`.
-- Provider, config, facade.
-- Test integrasi semua package.
-- Kriteria: satu provider mendaftarkan semua.
+- Provider, config, `Cafe` dengan sub-service, dan DTO milik sendiri.
+- Tugas lintas domain: tutup hari, laporan, rekonsiliasi, stocktake.
+- Test kontrak: konsumen hanya mengimpor `matchalatte`; tidak ada tipe/modul/error
+  dependency di API publik.
+- Kriteria: satu provider mendaftarkan semua; `pay`, `fulfill`, dan `refund` tetap
+  dieksekusi `lecibangkok` (bagian 3.1.1).
 
 ### Fase 7 — Hardening
 
@@ -2090,7 +2329,7 @@ direncanakan di proyek konsumen setelah `matchalatte` stabil.
 
 1. Apakah `nanasmadu` cukup menjadi item master, atau perlu package `bahan` terpisah?
 2. Apakah `manggagedong` perlu dipisah dari `pisangambon`, atau digabung sampai fase 3?
-3. Apakah COGS butuh package `harga` sendiri, atau cukup dari `sirsak_receipt_lines`?
+3. Apakah COGS butuh package `harga` sendiri, atau cukup dari `sirsakratu_receipt_lines`?
 4. Apakah reservasi stok default `none` atau `claim`?
 5. Apakah konsumen pertama memakai HTTP JSON, Inertia, atau MiniJinja? (diputuskan di
    proyek konsumen, bukan di repo ini)
@@ -2114,6 +2353,13 @@ Sebuah fase dianggap selesai jika:
 - `cargo doc` tanpa warning.
 - `scripts/check-dag.sh` lulus.
 - `scripts/check-prefixes.sh` lulus.
+- Setiap tugas punya satu pemilik sesuai bagian 3.1.1; `pay`, `fulfill`, dan `refund` tetap
+  di `lecibangkok`.
+- API publik `matchalatte` tidak memuat tipe, modul, atau error dependency.
+- Setiap package owner di bagian 3.7 mengekspor ID bertipe, trait `Has*`, konstanta kolom,
+  fragmen migrasi, lookup, dan event; test kontrak consumer lulus hanya dengan API publik owner.
+- Tidak ada foreign key lintas package; setiap kolom rujukan berupa ID opaque berindeks.
+- Source package owner tidak menyebut nama consumer.
 - Tidak ada path dependency di manifest yang akan dipublish.
 - README package diperbarui.
 - Tidak ada TODO yang menggantung di kode publik.
@@ -2122,8 +2368,7 @@ Sebuah fase dianggap selesai jika:
 Definisi selesai untuk seluruh proyek:
 
 - Semua fase 0–7 lulus.
-- Facade `matchalatte` bisa menjalankan alur: terima barang → produksi → jual → refund →
-  tutup shift.
+- `Cafe` bisa menjalankan alur: terima barang → produksi → jual → refund → tutup shift.
 - Dokumentasi developer dan operator tersedia.
 - Publish dry-run lulus.
 - Operator menyetujui publish.
@@ -2135,13 +2380,13 @@ Definisi selesai untuk seluruh proyek:
 ### 19.1 Order
 
 ```rust
-use matchalatte_laravel::orders::{AddLine, Cashier, NewOrder, Payment};
-use matchalatte_laravel::money::Money;
+use matchalatte_laravel::{Channel, Money, NewLine, NewOrder, NewPayment, PaymentMethod};
 
-let order = cashier
+let order = cafe
+    .orders()
     .open(NewOrder {
-        outlet_id: 1,
-        register_id: 1,
+        outlet_key: "outlet:kemang".into(),
+        register_key: "register:kemang-1".into(),
         shift_id: 7,
         customer_contact_id: None,
         channel: Channel::DineIn,
@@ -2149,8 +2394,9 @@ let order = cashier
     })
     .await?;
 
-cashier
-    .add_line(order.id, AddLine {
+cafe
+    .orders()
+    .add_line(order.id, NewLine {
         product_item_id: 42,
         variant_id: Some(3),
         quantity: 2,
@@ -2159,21 +2405,24 @@ cashier
     })
     .await?;
 
-cashier
-    .apply_coupon(order.id, "HEMAT10", None)
+cafe.orders().apply_coupon(order.id, "HEMAT10").await?;
+
+cafe
+    .orders()
+    .confirm(order.id, "lecibangkok:order:01J9Z8M2:confirm")
     .await?;
 
-cashier.confirm(order.id, "lecibangkok:order:01J9Z8M2:confirm").await?;
-
-cashier
-    .pay(order.id, Payment {
+cafe
+    .orders()
+    .pay(order.id, NewPayment {
         method: PaymentMethod::Cash,
         amount: Money::new(50_000, "IDR"),
         reference: None,
     })
     .await?;
 
-cashier
+cafe
+    .orders()
     .fulfill(order.id, "lecibangkok:order:01J9Z8M2:fulfill")
     .await?;
 ```
@@ -2181,13 +2430,14 @@ cashier
 ### 19.2 Penerimaan
 
 ```rust
-use matchalatte_laravel::procurement::{NewReceipt, NewReceiptLine, Procurement};
+use matchalatte_laravel::{NewReceipt, NewReceiptLine};
 
-procurement
+cafe
+    .procurement()
     .receive(NewReceipt {
         key: "01J9Z6K3".into(),
         po_id: 9,
-        outlet_key: "store:pusat".into(),
+        store_key: "store:pusat".into(),
         received_at: laravel::now().timestamp(),
         lines: vec![NewReceiptLine {
             po_line_id: 21,
@@ -2204,14 +2454,16 @@ procurement
 ### 19.3 Resep
 
 ```rust
-use matchalatte_laravel::recipes::Recipes;
+use matchalatte_laravel::CafeError;
 
-let recipe = recipes
-    .resolve(product_item_id, Some(variant_id), at)
+let recipe = cafe
+    .catalog()
+    .resolve_recipe(product_item_id, Some(variant_id), at)
     .await?
-    .ok_or(PisangError::RecipeNotFound)?;
+    .ok_or(CafeError::RecipeNotFound)?;
 
-let explosion = recipes
+let explosion = cafe
+    .kitchen()
     .explode(recipe.id, 2, &[extra_shot_id], true)
     .await?;
 
@@ -2220,21 +2472,45 @@ for line in explosion.lines {
 }
 ```
 
+### 19.4 Integrasi model konsumen
+
+```rust
+use laravel::model::model;
+use salakbali_laravel::{ContactId, HasContact};
+
+#[model(table = "app_orders")]
+pub struct AppOrder {
+    pub id: i64,
+    pub contact_id: Option<i64>,
+}
+
+impl HasContact for AppOrder {
+    fn contact_id(&self) -> Option<ContactId> {
+        self.contact_id.map(ContactId::new)
+    }
+}
+
+let contact = contacts.for_owner(&app_order).await?;
+```
+
+Consumer memakai trait dan lookup owner; owner tidak mengenal `AppOrder`.
+
 ---
 
 ## 20. Lampiran: daftar tabel
 
 | Package | Tabel |
 | --- | --- |
-| `salakbali` | `salak_contacts` |
-| `nanasmadu` | `nanas_items`, `nanas_products`, `nanas_variants`, `nanas_modifier_groups`, `nanas_modifiers`, `nanas_prices` |
-| `pisangambon` | `pisang_recipes`, `pisang_recipe_lines`, `pisang_modifier_effects` |
-| `manggagedong` | `mangga_batches`, `mangga_batch_movements`, `mangga_fulfillments`, `mangga_fulfillment_lines`, `mangga_waste` |
-| `jeruknipis` | `jeruk_outlets`, `jeruk_registers`, `jeruk_shifts`, `jeruk_cash_counts`, `jeruk_cash_movements` |
-| `sirsakratu` | `sirsak_purchase_orders`, `sirsak_po_lines`, `sirsak_receipts`, `sirsak_receipt_lines`, `sirsak_bills`, `sirsak_bill_payments` |
-| `markisaungu` | `markisa_tiers`, `markisa_members`, `markisa_point_entries` |
-| `lecibangkok` | `leci_orders`, `leci_order_lines`, `leci_line_modifiers`, `leci_payments`, `leci_refunds`, `leci_order_discounts`, `leci_order_events` |
+| `salakbali` | `salakbali_contacts` |
+| `nanasmadu` | `nanasmadu_items`, `nanasmadu_products`, `nanasmadu_variants`, `nanasmadu_modifier_groups`, `nanasmadu_modifiers`, `nanasmadu_prices` |
+| `pisangambon` | `pisangambon_recipes`, `pisangambon_recipe_lines`, `pisangambon_modifier_effects` |
+| `manggagedong` | `manggagedong_batches`, `manggagedong_batch_movements`, `manggagedong_fulfillments`, `manggagedong_fulfillment_lines`, `manggagedong_waste` |
+| `jeruknipis` | `jeruknipis_outlets`, `jeruknipis_registers`, `jeruknipis_shifts`, `jeruknipis_cash_counts`, `jeruknipis_cash_movements` |
+| `sirsakratu` | `sirsakratu_purchase_orders`, `sirsakratu_po_lines`, `sirsakratu_receipts`, `sirsakratu_receipt_lines`, `sirsakratu_bills`, `sirsakratu_bill_payments` |
+| `markisaungu` | `markisaungu_tiers`, `markisaungu_members`, `markisaungu_point_entries` |
+| `lecibangkok` | `lecibangkok_orders`, `lecibangkok_order_lines`, `lecibangkok_line_modifiers`, `lecibangkok_payments`, `lecibangkok_refunds`, `lecibangkok_order_discounts`, `lecibangkok_order_events` |
 | `jambubiji` | `jambubiji_balances`, `jambubiji_claims`, `jambubiji_movements` |
 | `nanasmuda` | `nanasmuda_coupons`, `nanasmuda_redemptions` |
 
-Tidak ada tabel untuk `dukupalembang` dan `sawomatang`.
+Tidak ada tabel untuk `dukupalembang` dan `sawomatang`. Tabel di kode saat ini masih memakai
+prefix pendek di beberapa package; rename mengikuti aturan bagian 8 butir 1.
