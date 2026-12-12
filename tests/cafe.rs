@@ -1,6 +1,6 @@
 //! End-to-end tests for the `Cafe` facade.
 
-mod common;
+pub mod common;
 
 use laravel::Application;
 

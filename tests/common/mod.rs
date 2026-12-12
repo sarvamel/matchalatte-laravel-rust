@@ -1,4 +1,4 @@
-#![allow(dead_code, missing_docs)]
+//! Shared fixtures for the integration tests.
 
 use laravel::foundation::{Application, ApplicationBuilder};
 

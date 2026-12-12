@@ -1,6 +1,6 @@
-//! Integration tests for the orchestration crate.
+//! Integration tests for the composition crate.
 
-mod common;
+pub mod common;
 
 use laravel::testing::prelude::*;
 
