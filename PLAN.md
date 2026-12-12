@@ -2455,51 +2455,70 @@ Definisi selesai untuk seluruh proyek:
 ### 19.1 Order
 
 ```rust
-use matchalatte_laravel::{Channel, Money, NewLine, NewOrder, NewPayment, PaymentMethod};
+use matchalatte_laravel::{
+    Cafe, Channel, ItemId, NewLine, NewOrder, NewPayment, OutletId, PaymentMethod, RegisterId, ShiftId,
+};
 
+let cafe = Cafe::new();
 let order = cafe
     .orders()
-    .open(NewOrder {
-        outlet_key: "outlet:kemang".into(),
-        register_key: "register:kemang-1".into(),
-        shift_id: 7,
-        customer_contact_id: None,
-        channel: Channel::DineIn,
-        currency: "IDR".into(),
-    })
+    .open(NewOrder::new(
+        OutletId::new(1),
+        RegisterId::new(1),
+        ShiftId::new(7),
+        Channel::DineIn,
+        "IDR",
+    ))
     .await?;
 
 cafe
     .orders()
-    .add_line(order.id, NewLine {
-        product_item_id: 42,
-        variant_id: Some(3),
-        quantity: 2,
-        modifier_ids: vec![11],
-        notes: None,
-    })
+    .add_line(
+        order.id,
+        NewLine::new(ItemId::new(42), 2)
+            .variant(matchalatte_laravel::VariantId::new(3))
+            .modifier(matchalatte_laravel::ModifierId::new(11)),
+    )
     .await?;
 
 cafe.orders().apply_coupon(order.id, "HEMAT10").await?;
 
-cafe
-    .orders()
-    .confirm(order.id, "lecibangkok:order:01J9Z8M2:confirm")
-    .await?;
+cafe.orders().confirm(order.id, "matchalatte:order:1:confirm").await?;
 
 cafe
     .orders()
-    .pay(order.id, NewPayment {
-        method: PaymentMethod::Cash,
-        amount: Money::new(50_000, "IDR"),
-        reference: None,
-    })
+    .pay(
+        order.id,
+        NewPayment::new(PaymentMethod::Cash, 50_000, "IDR").key("matchalatte:order:1:pay"),
+    )
     .await?;
 
-cafe
-    .orders()
-    .fulfill(order.id, "lecibangkok:order:01J9Z8M2:fulfill")
+cafe.orders().fulfill(order.id, "matchalatte:order:1:fulfill").await?;
+```
+
+Untuk alur satu panggilan, `Cafe::sell` melakukan open → line → confirm → pay → fulfill
+dengan key idempotensi yang dibentuk dari ID order:
+
+```rust
+use matchalatte_laravel::{Cafe, SaleInput, SaleLine};
+
+let new_order = NewOrder::new(
+    OutletId::new(1),
+    RegisterId::new(1),
+    ShiftId::new(7),
+    Channel::DineIn,
+    "IDR",
+);
+
+let result = Cafe::new()
+    .sell(SaleInput::new(
+        new_order,
+        SaleLine::new(ItemId::new(42), 2),
+        NewPayment::new(PaymentMethod::Cash, 20_000, "IDR"),
+    ))
     .await?;
+
+assert_eq!(result.order.status, matchalatte_laravel::OrderStatus::Fulfilled);
 ```
 
 ### 19.2 Penerimaan
@@ -2507,45 +2526,37 @@ cafe
 ```rust
 use matchalatte_laravel::{NewReceipt, NewReceiptLine};
 
-cafe
+let receipt = cafe
     .procurement()
-    .receive(NewReceipt {
-        key: "01J9Z6K3".into(),
-        po_id: 9,
-        store_key: "store:pusat".into(),
-        received_at: laravel::now().timestamp(),
-        lines: vec![NewReceiptLine {
-            po_line_id: 21,
-            quantity: 10_000,
-            unit: "g".into(),
-            accepted_quantity: 9_800,
-            rejected_quantity: 200,
-            unit_cost: 120,
-        }],
-    })
+    .receive(NewReceipt::new(
+        "receipt-1",
+        purchase_order.id,
+        "outlet-a",
+        vec![NewReceiptLine::new(po_line.id, 10_000, "g", 9_800, 200, 120)],
+    ))
     .await?;
 ```
 
-### 19.3 Resep
+### 19.3 Resep dan batch
 
 ```rust
-use matchalatte_laravel::CafeError;
+use matchalatte_laravel::{BatchStatus, NewBatch};
 
-let recipe = cafe
-    .catalog()
-    .resolve_recipe(product_item_id, Some(variant_id), at)
-    .await?
-    .ok_or(CafeError::RecipeNotFound)?;
-
-let explosion = cafe
+let batch = cafe
     .kitchen()
-    .explode(recipe.id, 2, &[extra_shot_id], true)
+    .produce(NewBatch::new("batch-1", recipe_id.into(), 5, "outlet-a"))
     .await?;
 
-for line in explosion.lines {
-    println!("{} x {} {}", line.item_id, line.quantity, line.unit);
+assert_eq!(batch.status, BatchStatus::Completed);
+
+for movement in &batch.movements {
+    println!("{}: {} ({})", movement.item_id.get(), movement.quantity, movement.consumed);
 }
 ```
+
+`produce` merencanakan dan menyelesaikan batch dalam satu panggilan; `complete` dipakai
+bila batch direncanakan lebih dulu. Keduanya menulis gerakan lewat `jambubiji`, bukan
+tabel stok sendiri.
 
 ### 19.4 Integrasi model konsumen
 
