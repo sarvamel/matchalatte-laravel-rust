@@ -4,8 +4,8 @@ use sirsakratu_laravel::{
     NewReceipt as ProcurementReceipt, NewReceiptLine as ProcurementReceiptLine, Procurement as ProcurementService,
 };
 
-use crate::api::{CafeResult, NewReceipt, ReceiptView};
 use crate::engine::convert::procurement_error;
+use crate::structs::{CafeResult, NewReceipt, ReceiptView};
 
 /// The procurement use cases at the contract boundary.
 #[derive(Clone, Copy, Debug, Default)]

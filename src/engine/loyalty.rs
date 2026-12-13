@@ -2,8 +2,8 @@
 
 use markisaungu_laravel::Loyalty as LoyaltyService;
 
-use crate::api::{CafeResult, ExpiredPointsView};
 use crate::engine::convert::loyalty_error;
+use crate::structs::{CafeResult, ExpiredPointsView};
 
 /// The loyalty use cases at the contract boundary.
 #[derive(Clone, Copy, Debug, Default)]

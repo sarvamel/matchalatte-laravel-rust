@@ -2,8 +2,8 @@
 
 use nanasmadu_laravel::{Catalog as CatalogService, ItemId as CatalogItemId};
 
-use crate::api::{CafeResult, ItemId, ItemView};
 use crate::engine::convert::{catalog_error, item_view};
+use crate::structs::{CafeResult, ItemId, ItemView};
 
 /// The catalogue use cases at the contract boundary.
 #[derive(Clone, Copy, Debug, Default)]

@@ -2,8 +2,8 @@
 
 use manggagedong_laravel::{Kitchen as KitchenService, NewBatch as KitchenBatch};
 
-use crate::api::{BatchId, BatchView, CafeResult, NewBatch};
 use crate::engine::convert::{batch_view, kitchen_error};
+use crate::structs::{BatchId, BatchView, CafeResult, NewBatch};
 
 /// The kitchen use cases at the contract boundary.
 #[derive(Clone, Copy, Debug, Default)]

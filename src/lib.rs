@@ -16,13 +16,16 @@
 //!     .create();
 //! ```
 
-mod api;
 mod config;
 mod engine;
 mod models;
 mod provider;
+mod structs;
 
-pub use api::{
+pub use config::MatchalatteConfig;
+pub use engine::{Cafe, Catalog, Kitchen, Loyalty, Operations, Orders, Outlets, Procurement, Reports};
+pub use provider::{MatchalatteServiceProvider, register};
+pub use structs::{
     BatchId, BatchMovementView, BatchStatus, BatchView, CafeError, CafeResult, Channel, ContactId, DayCloseView,
     DiscountView, ExpiredPointsView, FulfillmentLineView, FulfillmentView, ItemId, ItemKind, ItemView, LineId,
     LineView, MemberId, ModifierId, NewBatch, NewDayClose, NewLine, NewOnboarding, NewOrder, NewPayment, NewReceipt,
@@ -32,6 +35,3 @@ pub use api::{
     ReportSnapshotView, SaleInput, SaleLine, SaleResult, SalesSummaryView, ShiftId, ShiftStatus, ShiftSummaryView,
     StocktakeCount, StocktakeLineView, StocktakeStatus, StocktakeView, TotalsView, VariantId,
 };
-pub use config::MatchalatteConfig;
-pub use engine::{Cafe, Catalog, Kitchen, Loyalty, Operations, Orders, Outlets, Procurement, Reports};
-pub use provider::{MatchalatteServiceProvider, register};
