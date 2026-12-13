@@ -114,6 +114,18 @@ impl Orders {
             .map_err(order_error)
     }
 
+    /// Voids an order before it is fulfilled and returns captured payments.
+    ///
+    /// Voiding a void order returns it unchanged. A fulfilled or refunded order
+    /// cannot be voided.
+    pub async fn void(&self, order_id: OrderId, reason: &str) -> CafeResult<OrderView> {
+        self.cashier
+            .void(order_id.get(), reason)
+            .await
+            .map(order_view)
+            .map_err(order_error)
+    }
+
     /// The current money totals of an order.
     pub async fn totals(&self, order_id: OrderId) -> CafeResult<TotalsView> {
         self.cashier
