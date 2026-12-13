@@ -1577,7 +1577,7 @@ Isi:
 - `MatchalatteServiceProvider` untuk config, migrasi terpusat, dan service `Cafe`.
 - `pub fn register(providers: &mut laravel::foundation::Providers)` yang mendaftarkan
   semua provider package dengan urutan aman.
-- `src/api/`: DTO input, DTO output, ID, enum, error, event, dan read model milik
+- `src/structs/`: DTO input, DTO output, ID, enum, error, event, dan read model milik
   `matchalatte` sendiri.
 - `src/engine/`: tugas lintas domain (onboarding, tutup hari, laporan, rekonsiliasi,
   stocktake), komposisi tugas pemilik, dan domain operasional `matchalatte`.

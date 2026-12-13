@@ -5,7 +5,6 @@ use laravel::container::singleton;
 
 use lecibangkok_laravel::{Cashier, CashierConfig, ReservationMode};
 
-use crate::api::{CafeError, CafeResult, NewLine, OrderView, SaleInput, SaleResult};
 use crate::config::MatchalatteConfig;
 use crate::engine::catalog::Catalog;
 use crate::engine::kitchen::Kitchen;
@@ -15,6 +14,7 @@ use crate::engine::orders::Orders;
 use crate::engine::outlets::Outlets;
 use crate::engine::procurement::Procurement;
 use crate::engine::reports::Reports;
+use crate::structs::{CafeError, CafeResult, NewLine, OrderView, SaleInput, SaleResult};
 
 /// The cafe backend.
 ///

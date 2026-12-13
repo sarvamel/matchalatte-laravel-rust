@@ -4,13 +4,13 @@ use lecibangkok_laravel::{
     AddLine as CashierLine, Cashier, NewOrder as CashierOrder, Payment as CashierPayment, Refund,
 };
 
-use crate::api::{
-    CafeError, CafeResult, DiscountView, FulfillmentView, LineView, NewLine, NewOrder, NewPayment, NewRefund, OrderId,
-    OrderView, PaymentView, RefundView, ShiftId, TotalsView,
-};
 use crate::engine::convert::{
     channel, discount_view, fulfillment_view, line_view, order_error, order_view, payment_method, payment_view,
     refund_view, totals_view,
+};
+use crate::structs::{
+    CafeError, CafeResult, DiscountView, FulfillmentView, LineView, NewLine, NewOrder, NewPayment, NewRefund, OrderId,
+    OrderView, PaymentView, RefundView, ShiftId, TotalsView,
 };
 
 /// The order use cases, owned by `matchalatte` at the contract boundary.

@@ -3,12 +3,12 @@
 use laravel::db::{self, Transaction};
 use laravel::model::create;
 
-use crate::api::{
-    CafeError, CafeResult, NewReportSnapshot, OrderStatus, ReportKind, ReportSnapshotView, SalesSummaryView,
-};
 use crate::engine::convert::db_error;
 use crate::engine::orders::Orders;
 use crate::models::ReportSnapshot;
+use crate::structs::{
+    CafeError, CafeResult, NewReportSnapshot, OrderStatus, ReportKind, ReportSnapshotView, SalesSummaryView,
+};
 
 /// Cross-domain read models at the contract boundary.
 #[derive(Clone, Debug)]
@@ -25,7 +25,7 @@ impl Reports {
     ///
     /// Missing orders are skipped so a report can tolerate a caller that passes
     /// a stale identifier.
-    pub async fn sales_summary(&self, orders: &[crate::api::OrderId]) -> CafeResult<SalesSummaryView> {
+    pub async fn sales_summary(&self, orders: &[crate::structs::OrderId]) -> CafeResult<SalesSummaryView> {
         let mut summary = SalesSummaryView::default();
 
         for order_id in orders {

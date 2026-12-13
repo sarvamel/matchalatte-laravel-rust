@@ -2,8 +2,8 @@
 
 use jeruknipis_laravel::Outlets as OutletService;
 
-use crate::api::{CafeResult, ShiftId, ShiftSummaryView};
 use crate::engine::convert::{outlet_error, shift_summary_view};
+use crate::structs::{CafeResult, ShiftId, ShiftSummaryView};
 
 /// The outlet use cases at the contract boundary.
 #[derive(Clone, Copy, Debug, Default)]

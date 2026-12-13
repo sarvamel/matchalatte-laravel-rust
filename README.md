@@ -11,7 +11,7 @@ Backend kafe untuk [Laravel for Rust](https://crates.io/crates/laravel-rust). Sa
 orkestrasi yang menyatukan katalog, resep, dapur, stok, pembelian, outlet, loyalitas, dan
 order menjadi use case yang siap dipakai aplikasi konsumen.
 
-> **Status 0.1.0.** Kontrak publik (`src/api/`), `Cafe` dengan sub-service per area, alur
+> **Status 0.1.0.** Kontrak publik (`src/structs/`), `Cafe` dengan sub-service per area, alur
 > `sell`, dan domain operasional (`Operations`, `Reports`) sudah tersedia dan diuji.
 > Crate belum dipublikasikan ke crates.io.
 
