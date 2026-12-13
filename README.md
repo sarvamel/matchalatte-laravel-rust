@@ -31,7 +31,7 @@ konsumen.
 | Stok | Saldo per item dan lokasi, riwayat movement, serta claim kapasitas. |
 | Pembelian | Purchase order, penerimaan barang, tagihan supplier, dan pembayaran. |
 | Outlet dan kas | Outlet, register, shift, cash count, dan cash movement. |
-| Order dan pembayaran | Order, baris, modifier, split payment, refund, dan diskon. |
+| Order dan pembayaran | Order, baris, modifier, split payment, refund, void, dan diskon. |
 | Loyalitas | Member, tier, dan poin. |
 | Diskon | Kupon persentase dan nominal, minimum belanja, masa berlaku, dan batas pemakaian. |
 

@@ -301,3 +301,78 @@ fn claim_mode_builds_a_cafe() {
 
     assert_eq!(cafe.config().currency, "IDR");
 }
+
+#[laravel::test(app = common::create)]
+async fn voids_an_order_and_returns_the_payment(_app: Application) -> laravel::Result<()> {
+    let sale = common::sale("outlet-a").await;
+    let (item, _) = common::stocked("latte", 10_000).await;
+    let order = cafe()
+        .orders()
+        .open(NewOrder::new(
+            OutletId::new(sale.outlet_id),
+            RegisterId::new(sale.register_id),
+            ShiftId::new(sale.shift_id),
+            Channel::DineIn,
+            "IDR",
+        ))
+        .await?;
+    cafe()
+        .orders()
+        .add_line(order.id, NewLine::new(ItemId::new(item), 1))
+        .await?;
+    cafe().orders().confirm(order.id, "order-1:confirm").await?;
+    cafe()
+        .orders()
+        .pay(order.id, NewPayment::new(PaymentMethod::Cash, 10_000, "IDR"))
+        .await?;
+
+    let voided = cafe()
+        .orders()
+        .void(order.id, "customer cancelled before pickup")
+        .await?;
+
+    assert_eq!(voided.status, OrderStatus::Void);
+    assert_eq!(voided.paid_total, 0);
+
+    let again = cafe()
+        .orders()
+        .void(order.id, "customer cancelled before pickup")
+        .await?;
+    assert_eq!(again.status, OrderStatus::Void);
+
+    Ok(())
+}
+
+#[laravel::test(app = common::create)]
+async fn refuses_to_void_a_fulfilled_order(_app: Application) -> laravel::Result<()> {
+    let sale = common::sale("outlet-a").await;
+    let (item, ledger_key) = common::stocked("latte", 10_000).await;
+    common::stock(&ledger_key, &sale.outlet_key, 5).await;
+
+    let order = cafe()
+        .orders()
+        .open(NewOrder::new(
+            OutletId::new(sale.outlet_id),
+            RegisterId::new(sale.register_id),
+            ShiftId::new(sale.shift_id),
+            Channel::DineIn,
+            "IDR",
+        ))
+        .await?;
+    cafe()
+        .orders()
+        .add_line(order.id, NewLine::new(ItemId::new(item), 1))
+        .await?;
+    cafe().orders().confirm(order.id, "order-1:confirm").await?;
+    cafe()
+        .orders()
+        .pay(order.id, NewPayment::new(PaymentMethod::Cash, 10_000, "IDR"))
+        .await?;
+    cafe().orders().fulfill(order.id, "order-1:fulfill").await?;
+
+    let error = cafe().orders().void(order.id, "too late").await.unwrap_err();
+
+    assert!(matches!(error, CafeError::Rejected { .. }));
+
+    Ok(())
+}

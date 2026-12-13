@@ -108,6 +108,16 @@ src/engine/
 └── reports.rs       read models and snapshots
 ```
 
+## Decision: events after commit
+
+Domain packages dispatch their own events after the write commits (`ItemCreated`,
+`ShiftClosed`, and so on). `matchalatte` owns no table and no transition, so it
+defines no event type and no dispatcher of its own. A consumer that needs a
+notification listens to the domain event it cares about; the entry package only
+maps records into contract views and never re-emits them as cafe events. Adding a
+second event layer here would duplicate the owner's event and give the entry
+package state it does not have.
+
 ## Placement rules
 
 - One file holds one declaration: one struct, one enum, one type alias, or the
