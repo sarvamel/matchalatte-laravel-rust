@@ -33,7 +33,7 @@ pub fn register(providers: &mut Providers) {
 
 laravel::db::migrations!(fn package_migrations = "database/migrations");
 
-/// The orchestration crate's own provider.
+/// This crate's own provider.
 pub struct MatchalatteServiceProvider;
 
 impl ServiceProvider for MatchalatteServiceProvider {

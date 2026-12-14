@@ -1,4 +1,4 @@
-//! Orchestration crate for the cafe backend.
+//! The core backend engine for a coffee shop.
 //!
 //! [`register`] wires every package provider into one application, [`Cafe`] is
 //! the entry point for cross-domain use cases, and the public types in this
