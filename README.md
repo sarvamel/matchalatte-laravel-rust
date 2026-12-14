@@ -10,7 +10,7 @@
 The core backend engine for a coffee shop, with full abstraction, for
 [Laravel for Rust](https://crates.io/crates/laravel-rust): one `Cafe` that unifies
 catalogue, kitchen, stock, purchasing, outlets, loyalty, orders, and cross-domain
-operational tasks from twelve cafe packages.
+operational tasks.
 
 > **Status 0.1.0.** The public contract (`src/structs/`), `Cafe` with one
 > sub-service per area, the one-call `sell` flow, and the operational domain
@@ -59,7 +59,7 @@ authorization, UI, scheduling, and queues. See
 - Rust `1.99+` (`Cargo.toml:5`).
 - `laravel-rust` `0.3.0` with the `database` feature (`Cargo.toml:42`).
 - One driver feature: `sqlite`, `postgres`, or `mysql` (`Cargo.toml:60-63`).
-- The twelve cafe domain packages at `0.1.0`, resolved by Cargo from crates.io
+- The cafe domain packages at `0.1.0`, resolved by Cargo from crates.io
   (`Cargo.toml:45-56`).
 - A database; no external network service.
 

@@ -10,7 +10,7 @@ Reference summary for `matchalatte-laravel` 0.1.0 (`612e14a`). The full detail l
 | Package/library | `matchalatte-laravel` 0.1.0 / `matchalatte_laravel` |
 | MSRV / edition | Rust 1.99 / 2024 |
 | Framework dep | `laravel-rust` 0.3.0 (feature `database`) |
-| Domain deps | twelve cafe packages at `0.1.0` from crates.io |
+| Domain deps | cafe packages at `0.1.0` from crates.io |
 | License | MIT |
 | Published | no, not yet on crates.io; use a path dependency |
 
