@@ -7,6 +7,7 @@ use lecibangkok_laravel::{Cashier, CashierConfig, ReservationMode};
 
 use crate::config::MatchalatteConfig;
 use crate::engine::catalog::Catalog;
+use crate::engine::contacts::Contacts;
 use crate::engine::kitchen::Kitchen;
 use crate::engine::loyalty::Loyalty;
 use crate::engine::operations::Operations;
@@ -80,6 +81,11 @@ impl Cafe {
     /// The catalogue use cases.
     pub fn catalog(&self) -> Catalog {
         Catalog::new()
+    }
+
+    /// The contact use cases.
+    pub fn contacts(&self) -> Contacts {
+        Contacts::new()
     }
 
     /// The kitchen use cases.

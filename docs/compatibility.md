@@ -1,0 +1,87 @@
+# Compatibility
+
+Version evidence for `matchalatte-laravel` 0.1.0 at commit `612e14a`
+(2026-12-15 audit). The crate is not yet published to crates.io.
+
+## Versions
+
+| Item | Value | Source |
+| --- | --- | --- |
+| Package | `matchalatte-laravel` 0.1.0 | `Cargo.toml:1-3` |
+| Library | `matchalatte_laravel` | `Cargo.toml:22-24` |
+| MSRV / edition | Rust 1.99 / 2024 | `Cargo.toml:4-5` |
+| Framework dep | `laravel-rust` 0.3.0 with feature `database` | `Cargo.toml:41-42` |
+| Workspace deps | `serde 1`, `thiserror 2` (lock: `serde 1.0.230`, `thiserror 2.0.21`) | `Cargo.toml:43-44`, `Cargo.lock` |
+| Domain deps | twelve cafe packages at `0.1.0` from crates.io | `Cargo.toml:45-56` |
+| License | MIT | `Cargo.toml:7`, `LICENSE.md` |
+| Lints | `unsafe_code = "forbid"`, `missing_docs = "warn"`, clippy `dbg_macro`/`todo`/`unimplemented` = `"warn"` | `Cargo.toml:29-36` |
+
+## Features and drivers
+
+| Feature | Effect | Source |
+| --- | --- | --- |
+| `sqlite` | forwards to `laravel-rust/database-sqlite` | `Cargo.toml:60-63` |
+| `postgres` | forwards to `laravel-rust/database-postgres` | `Cargo.toml:60-63` |
+| `mysql` | forwards to `laravel-rust/database-mysql` | `Cargo.toml:60-63` |
+
+No default driver feature. The application selects its driver; the package
+features exist so the crate can build on its own for CI, docs.rs, and
+`cargo publish`. docs.rs metadata uses `sqlite` (`Cargo.toml:65-66`).
+
+## CI coverage
+
+From [`.github/workflows/ci.yml`](../.github/workflows/ci.yml):
+
+- `test`: `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`,
+  `cargo test -p matchalatte-laravel --all-targets --features sqlite`,
+  `cargo test -p matchalatte-laravel --doc --features sqlite`,
+  `cargo check -p matchalatte-laravel --all-features`,
+  `cargo doc --no-deps -p matchalatte-laravel --features sqlite` with
+  `RUSTDOCFLAGS="-D warnings"`, and `cargo publish -p matchalatte-laravel --dry-run --features sqlite`.
+- `postgres`: PostgreSQL 18 service, tests and doctests with `--features postgres`.
+- `mysql`: MySQL 8.4 service, tests and doctests with `--features mysql`.
+- `playground`: smoke test.
+- `msrv`: Rust 1.99.0 check, including the postgres feature.
+- `package`: `cargo package -p matchalatte-laravel --list`.
+
+## Public surface
+
+- Facade: `Cafe` (`new`, `with_config`, `config`, `orders`, `catalog`,
+  `contacts`, `kitchen`, `procurement`, `outlets`, `loyalty`, `operations`,
+  `reports`, `sell`) and the sub-services `Orders`, `Catalog`, `Contacts`,
+  `Kitchen`, `Procurement`, `Outlets`, `Loyalty`, `Operations`, `Reports`.
+- Wiring: `register(providers)` and `MatchalatteServiceProvider`.
+- Config: `MatchalatteConfig` (`MATCHALATTE_*`).
+- Contract types: typed IDs, enums (`Channel`, `OrderStatus`, `PaymentMethod`,
+  `ItemKind`, `BatchStatus`, `ShiftStatus`, `OnboardingStatus`,
+  `ReconciliationStatus`, `StocktakeStatus`, `ReportKind`, `StockMode`,
+  `ContactKind`, `PurchaseOrderStatus`), inputs (`NewOrder`, `NewLine`,
+  `NewPayment`, `NewRefund`, `SaleInput`, `SaleLine`, `NewBatch`, `NewReceipt`,
+  `NewReceiptLine`, `NewDayClose`, `NewStocktake`, `StocktakeCount`,
+  `NewReconciliation`, `NewOnboarding`, `NewReportSnapshot`, `NewItem`,
+  `NewProduct`, `NewVariant`, `NewPrice`, `NewContact`, `NewShift`,
+  `NewPurchaseOrder`, `NewPurchaseOrderLine`, `NewRecipe`, `NewRecipeLine`),
+  and views (`OrderView`, `LineView`, `PaymentView`, `RefundView`,
+  `DiscountView`, `TotalsView`, `FulfillmentView`, `FulfillmentLineView`,
+  `SaleResult`, `ItemView`, `ProductView`, `VariantView`, `PriceView`,
+  `ContactView`, `ShiftView`, `BatchView`, `BatchMovementView`, `RecipeView`,
+  `ReceiptView`, `PurchaseOrderView`, `PurchaseOrderLineView`,
+  `ShiftSummaryView`, `ExpiredPointsView`, `DayCloseView`, `StocktakeView`,
+  `StocktakeLineView`, `ReconciliationView`, `ReconciliationFindingView`,
+  `OnboardingView`, `SalesSummaryView`, `ReportSnapshotView`).
+- Errors: `CafeError`, `CafeResult`. The crate defines no events of its own.
+
+## Known boundaries at 0.1.0
+
+| ID | Status | Detail |
+| --- | --- | --- |
+| D-001 | open | The crate is not published to crates.io; installation uses a path dependency. |
+| D-002 | open | `sell` is a composition, not one transaction, and is not idempotent as a whole. |
+| D-003 | fixed in this pass | `Cafe` had no open-shift surface; `Outlets::open_shift` now opens shifts through the contract. |
+| D-004 | open | One open stocktake per outlet is query-checked, not unique-indexed. |
+| D-005 | open | Config fields `currency`, tax, service charge, and rounding are stored but not applied to the cashier. |
+| D-006 | open | The cashier is built with `points_per_100_minor: 0`; loyalty earning is off on this surface. |
+| D-007 | open | Reconciliation and snapshot periods are stored labels; reads use `shift_ids`. |
+| D-008 | decision | No crate-owned events; domain events stay with their owning packages (see `docs/architecture.md`). |
+
+Source: [`src/lib.rs:25-37`](../src/lib.rs#L25-L37).

@@ -1,0 +1,76 @@
+# Development direction
+
+Where `matchalatte-laravel` goes next, in the order the plan requires. The design
+authority is `PLAN.md` (phases in section 16, definition of done in section 18);
+this page turns those phases into the remaining work for this crate.
+
+## Position today
+
+Phase 6 (composition and public contract) is implemented: provider registration,
+the `Cafe` facade with sub-services, the composed `sell` flow, and the
+operational domain (onboarding, day close, stocktake, reconciliation, report
+snapshots) all exist and are covered by integration tests. What remains is
+contract hardening, documentation, and the Phase 7 gates before a first publish.
+
+## Phase 6 completion
+
+1. **One end-to-end chain test.** Prove the whole business day in a single test:
+   receive stock against a purchase order, produce a batch from a recipe, sell,
+   refund, and close the shift (`tests/chain.rs`). The individual steps are
+   already tested in `tests/cafe.rs`; the chain test closes the definition of
+   done in `PLAN.md` section 18.
+2. **Contract test.** A consumer-only surface check: a test that imports only
+   `matchalatte_laravel` and drives the full chain, proving no lower package
+   type is needed (PLAN section 14.2).
+
+## Documentation
+
+1. English user docs: introduction, installation, usage, errors, compatibility,
+   building on `docs/architecture.md` and `docs/specification.md`.
+2. A package usage skill under `.opencode/skills/matchalatte-laravel/` with API,
+   recipes, error, internals, compatibility, and evidence references.
+3. `PLAN.md` corrections only where a decision in this repository supersedes the
+   plan text, recorded in the same change (AGENTS.md section 7).
+
+## Phase 7 hardening
+
+1. **Real databases.** The PostgreSQL and MySQL CI jobs already exist; every
+   gate must be green there before publishing, not only on SQLite.
+2. **Concurrency probes.** Parallel stocktake opens and day closes against
+   PostgreSQL, where row locks and constraints behave differently from SQLite.
+3. **Simple load check.** A repeatable smoke load over the sell path to catch
+   accidental quadratic reads (shift reads are already deduplicated per run).
+4. **Boundary security review.** Confirm no public signature leaks a lower
+   package type, module, or error, and that error mapping at the boundary does
+   not expose internal messages beyond the mapped variant.
+
+## Publishing
+
+Publish order is topological (PLAN section 15.2) with `matchalatte-laravel`
+last. Prerequisites: every lower crate available on crates.io, `cargo publish
+--dry-run` green, README/LICENSE/CHANGELOG present, and no path dependencies in
+the published manifest. Publishing, tagging, and GitHub releases wait for
+explicit operator approval (AGENTS.md section 6).
+
+## After publishing
+
+The consumer application is a separate project. It adds HTTP, auth, roles, UI,
+schedule, and queues on top of the `Cafe` contract (PLAN section 12). Decisions
+that belong to that project (first consumer transport, printing, offline mode)
+are not taken in this repository.
+
+## Decision backlog
+
+| # | Question | Status |
+| --- | --- | --- |
+| 1 | Plan section 12.5 names `open_orders`, `sales_daily`, and `low_stock`; are they wanted additions or stale text? | Open; current API in section 7.11 is authoritative until decided |
+| 2 | Loyalty earning through the cashier is `points_per_100_minor: 0`; add a config key? | Open; documented boundary at 0.1.0 |
+| 3 | Config fields `currency`, tax, service charge, and rounding are stored but not applied to the cashier | Documented boundary at 0.1.0 |
+| 4 | `onboard_outlet` seeds no catalogue or recipes | Documented boundary at 0.1.0 |
+| 5 | `sell` is not atomic or idempotent as a whole | Documented; manual steps with payment keys are the retry-safe path |
+| 6 | One open stocktake per outlet is query-checked, not unique-indexed | Open; concurrency probe in Phase 7 |
+| 7 | Reconciliation and snapshot periods are labels; reads use `shift_ids` | Documented per PLAN section 7.11 |
+| 8 | The crate defines no events of its own | Decided in `docs/architecture.md`; PLAN text to be aligned |
+| 9 | No `open_shift` surface on `Cafe` | Done: `open_shift`, contacts, catalogue writes, purchase order creation, and recipe creation are on the `Cafe` surface; the end-to-end chain test drives everything through `matchalatte` |
+| 11 | Consumer must not import lower packages for any operation | Principle recorded in `PLAN.md` section 1; gaps are being closed on the `Cafe` surface |
+| 10 | First publish timing | Waits for Phase 7 gates and operator approval |

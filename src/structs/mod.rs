@@ -8,10 +8,13 @@ mod enums;
 mod error;
 mod ids;
 
+mod catalog;
+mod contacts;
 mod day_close;
 mod kitchen;
 mod onboarding;
 mod order;
+mod outlets;
 mod procurement;
 mod reconciliation;
 mod report_snapshot;
@@ -22,25 +25,31 @@ mod item_view;
 mod sales_summary_view;
 mod shift_summary_view;
 
+pub use catalog::{NewItem, NewPrice, NewProduct, NewVariant, PriceView, ProductView, VariantView};
+pub use contacts::{ContactView, NewContact};
 pub use day_close::{DayCloseView, NewDayClose};
 pub use enums::{
-    BatchStatus, CafeError, Channel, ItemKind, OnboardingStatus, OrderStatus, PaymentMethod, ReconciliationStatus,
-    ReportKind, ShiftStatus, StocktakeStatus,
+    BatchStatus, CafeError, Channel, ContactKind, ItemKind, OnboardingStatus, OrderStatus, PaymentMethod,
+    PurchaseOrderStatus, ReconciliationStatus, ReportKind, ShiftStatus, StockMode, StocktakeStatus,
 };
 pub use error::CafeResult;
 pub use expired_points_view::ExpiredPointsView;
 pub use ids::{
-    BatchId, ContactId, ItemId, LineId, MemberId, ModifierId, OrderId, OutletId, PaymentId, RecipeId, RefundId,
-    RegisterId, ShiftId, VariantId,
+    BatchId, ContactId, ItemId, LineId, MemberId, ModifierId, OrderId, OutletId, PaymentId, PriceId, ProductId,
+    PurchaseOrderId, PurchaseOrderLineId, RecipeId, RefundId, RegisterId, ShiftId, VariantId,
 };
 pub use item_view::ItemView;
-pub use kitchen::{BatchMovementView, BatchView, NewBatch};
+pub use kitchen::{BatchMovementView, BatchView, NewBatch, NewRecipe, NewRecipeLine, RecipeView};
 pub use onboarding::{NewOnboarding, OnboardingView};
 pub use order::{
     DiscountView, FulfillmentLineView, FulfillmentView, LineView, NewLine, NewOrder, NewPayment, NewRefund, OrderView,
     PaymentView, RefundView, SaleInput, SaleLine, SaleResult, TotalsView,
 };
-pub use procurement::{NewReceipt, NewReceiptLine, ReceiptView};
+pub use outlets::{NewShift, ShiftView};
+pub use procurement::{
+    NewPurchaseOrder, NewPurchaseOrderLine, NewReceipt, NewReceiptLine, PurchaseOrderLineView, PurchaseOrderView,
+    ReceiptView,
+};
 pub use reconciliation::{NewReconciliation, ReconciliationFindingView, ReconciliationView};
 pub use report_snapshot::{NewReportSnapshot, ReportSnapshotView};
 pub use sales_summary_view::SalesSummaryView;

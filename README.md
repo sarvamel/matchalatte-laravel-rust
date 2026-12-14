@@ -7,112 +7,254 @@
 
 # matchalatte-laravel
 
-Backend kafe untuk [Laravel for Rust](https://crates.io/crates/laravel-rust). Satu crate
-orkestrasi yang menyatukan katalog, resep, dapur, stok, pembelian, outlet, loyalitas, dan
-order menjadi use case yang siap dipakai aplikasi konsumen.
+The core backend engine for a coffee shop, with full abstraction, for
+[Laravel for Rust](https://crates.io/crates/laravel-rust): one `Cafe` that unifies
+catalogue, kitchen, stock, purchasing, outlets, loyalty, orders, and cross-domain
+operational tasks from twelve cafe packages.
 
-> **Status 0.1.0.** Kontrak publik (`src/structs/`), `Cafe` dengan sub-service per area, alur
-> `sell`, dan domain operasional (`Operations`, `Reports`) sudah tersedia dan diuji.
-> Crate belum dipublikasikan ke crates.io.
+> **Status 0.1.0.** The public contract (`src/structs/`), `Cafe` with one
+> sub-service per area, the composed `sell` flow, and the operational domain
+> (`Operations`, `Reports`) are implemented and tested. The crate is not yet
+> published to crates.io.
 
-## Ringkasan
+## Status
 
-`matchalatte` memilih batas yang tegas: setiap bidang kafe punya package sendiri, dan repo
-ini menjadi pintu masuk yang mendaftarkan semuanya ke satu aplikasi. Aplikasi konsumen
-memanggil use case; HTTP, autentikasi, otorisasi, dan UI tetap menjadi tanggung jawab
-konsumen.
-
-## Kemampuan
-
-| Area | Cakupan |
+| Field | Value |
 | --- | --- |
-| Katalog dan harga | Item, produk, varian, modifier, dan harga per outlet. |
-| Resep dan dapur | Resep berversi, kebutuhan bahan, batch persiapan, fulfillment, dan waste. |
-| Stok | Saldo per item dan lokasi, riwayat movement, serta claim kapasitas. |
-| Pembelian | Purchase order, penerimaan barang, tagihan supplier, dan pembayaran. |
-| Outlet dan kas | Outlet, register, shift, cash count, dan cash movement. |
-| Order dan pembayaran | Order, baris, modifier, split payment, refund, void, dan diskon. |
-| Loyalitas | Member, tier, dan poin. |
-| Diskon | Kupon persentase dan nominal, minimum belanja, masa berlaku, dan batas pemakaian. |
+| Version | `0.1.0` |
+| Rust | `1.99` |
+| Framework | `laravel-rust` `0.3.0` (feature `database`) |
+| Database | SQLite, PostgreSQL, or MySQL through crate features |
+| Maintenance | Experimental; the 0.x API may change |
+| License | MIT |
 
-## Prinsip
+## What this is
 
-- **Satu sumber kebenaran.** Stok hanya ada di ledger kuantitas; diskon hanya di mesin
-  diskon. Domain lain tidak menyimpan salinan yang bisa menyimpang.
-- **Dependency satu arah.** Domain tingkat atas boleh mengenal yang lebih rendah, bukan
-  sebaliknya. Orkestrasi berada di puncak.
-- **Uang dan kuantitas adalah integer.** Uang memakai minor unit; kuantitas memakai satuan
-  dasar. Tidak ada float untuk nilai yang harus akurat.
-- **Tulis dalam transaksi.** Operasi multi-baris berjalan dalam transaksi, dan operasi
-  penting menerima idempotency key agar retry tidak menggandakan efek.
-- **Package tidak tahu HTTP.** Error domain tidak membawa status HTTP; pemetaan status dan
-  otorisasi dilakukan konsumen.
+A composition package. This crate owns the public contract for consumer
+applications (typed IDs, inputs, views, enums, `CafeError`), registers every
+cafe package provider, reads `MATCHALATTE_*` configuration, and stores the
+operational state that has no lower owner: day close, stocktake, reconciliation,
+report snapshots, and onboarding.
 
-## Pemakaian
+`Cafe` owns no order, stock, or catalogue state. Every use case calls the
+package that owns that state; this crate composes the calls, maps records into
+contract types, and stores only cross-domain operational state.
+
+This contract supports building a complete, functional coffee shop management
+system in a consumer application. The consumer application adds HTTP, auth,
+authorization, UI, scheduling, and queues. See
+[Specification](docs/specification.md).
+
+## What it is for
+
+- Sell in one call (`Cafe::sell`) or drive each order step itself.
+- Receive deliveries, produce batches, and close shifts through one service.
+- Run cross-domain tasks: onboarding, day close, stocktake, reconciliation,
+  snapshots.
+- Install every cafe package provider and migration without wiring them by hand.
+
+## Requirements
+
+- Rust `1.99+` (`Cargo.toml:5`).
+- `laravel-rust` `0.3.0` with the `database` feature (`Cargo.toml:42`).
+- One driver feature: `sqlite`, `postgres`, or `mysql` (`Cargo.toml:60-63`).
+- The twelve cafe domain packages at `0.1.0`, resolved by Cargo from crates.io
+  (`Cargo.toml:45-56`).
+- A database; no external network service.
+
+## Installation
+
+The crate is not published yet. From a sibling checkout, use a path dependency:
+
+```toml
+[dependencies]
+matchalatte-laravel = { path = "../matchalatte-laravel-rust", features = ["sqlite"] }
+laravel-rust = { version = "0.3.0", features = ["database-sqlite"] }
+```
+
+Replace `sqlite`/`database-sqlite` with `postgres` or `mysql` for your driver.
+Full steps are in [docs/installation.md](docs/installation.md).
+
+## Quick start
+
+Register every provider and run the migrations, then onboard the first outlet
+and register:
 
 ```rust
-use matchalatte_laravel::{Cafe, Channel, NewLine, NewOrder, NewPayment, OutletId, PaymentMethod, RegisterId, ShiftId};
+use laravel::Application;
+use matchalatte_laravel::register;
 
-let cafe = Cafe::new();
-let order = cafe
-    .orders()
-    .open(NewOrder::new(OutletId::new(1), RegisterId::new(1), ShiftId::new(1), Channel::DineIn, "IDR"))
+fn app() -> Application {
+    Application::configure()
+        .with_providers(|providers| {
+            register(providers);
+        })
+        .create()
+}
+```
+
+Run the migrations (in this repo: `cargo run -p playground -- migrate`), then:
+
+```rust
+use matchalatte_laravel::{Cafe, NewOnboarding, OnboardingStatus};
+
+let run = Cafe::new()
+    .operations()
+    .onboard_outlet(NewOnboarding::new(
+        "onboard-1", "outlet-a", "Outlet A", "Asia/Jakarta", "IDR", "front",
+    ))
     .await?;
 
-cafe.orders().add_line(order.id, NewLine::new(matchalatte_laravel::ItemId::new(1), 2)).await?;
-cafe.orders().confirm(order.id, "order:1:confirm").await?;
-cafe.orders()
-    .pay(order.id, NewPayment::new(PaymentMethod::Cash, 20_000, "IDR").key("order:1:pay"))
+assert_eq!(run.status, OnboardingStatus::Completed);
+assert!(run.outlet_id.get() > 0 && run.register_id.get() > 0);
+```
+
+`onboard_outlet` is idempotent by key; the same key returns the stored run.
+
+## Core concepts
+
+`Cafe` holds the configured cashier and returns one sub-service per area. There
+is no giant struct.
+
+| Sub-service | Use cases |
+| --- | --- |
+| `orders()` | Open, lines, coupon, confirm, pay, fulfillment, refund, void, totals, lookups. |
+| `catalog()` | Find a catalogue item. |
+| `kitchen()` | Plan and complete production batches. |
+| `procurement()` | Receive a delivery and post it to the ledger. |
+| `outlets()` | Close a shift and reconcile drawer cash. |
+| `loyalty()` | Expire points. |
+| `operations()` | Onboarding, day close, stocktake, reconciliation. |
+| `reports()` | Sales summary and report snapshots. |
+
+Every type a caller sees belongs to this crate. No domain package type appears
+in a public signature. The documented exception is the `laravel::time::Timestamp`
+framework type in the period fields of `NewReconciliation` and
+`NewReportSnapshot`.
+
+`Orders` is a thin surface over the cashier: the DTOs belong to this crate,
+while order transitions, payment, fulfillment, and refund are executed by the
+cashier. `Cafe::sell` composes open, line, confirm, pay, and fulfill without
+writing order state itself. Operational state is stored in `matchalatte_*`
+tables as status, period, and aggregates, never as copies of order, stock, or
+catalogue records.
+
+## Usage
+
+### Sell in one call
+
+```rust
+use matchalatte_laravel::{
+    Cafe, Channel, ItemId, NewOrder, NewPayment, OutletId, PaymentMethod, RegisterId, SaleInput,
+    SaleLine, ShiftId,
+};
+
+let result = Cafe::new()
+    .sell(SaleInput::new(
+        NewOrder::new(
+            OutletId::new(1), RegisterId::new(1), ShiftId::new(7), Channel::DineIn, "IDR",
+        ),
+        SaleLine::new(ItemId::new(42), 2),
+        NewPayment::new(PaymentMethod::Cash, 20_000, "IDR").key("sale-1:pay"),
+    ))
     .await?;
+
+assert_eq!(result.order.status, matchalatte_laravel::OrderStatus::Fulfilled);
 ```
 
-`Cafe` mengembalikan sub-service per area: `orders`, `catalog`, `kitchen`, `procurement`,
-`outlets`, `loyalty`, `operations`, dan `reports`. Setiap tipe input, view, ID, dan error
-milik crate ini; tipe package bawah tidak muncul di signature publik.
+`SaleInput::new` adds one line and requests fulfillment; `.line(..)` adds more
+lines and `.without_fulfillment()` skips fulfillment. For per-step control, use
+`open`, `add_line`, `apply_coupon`, `confirm`, `pay`, `fulfill`, `refund`, and
+`void` on `Orders`. See [docs/usage.md](docs/usage.md) for the remaining tasks.
 
-## Lapisan
+## API summary
 
-```text
-aplikasi konsumen        HTTP, auth, otorisasi, UI
-        |
-matchalatte-laravel      orkestrasi dan use case
-        |
-domain kafe              katalog, resep, dapur, stok, pembelian, outlet, loyalitas, order
-        |
-kernel                   uang, satuan, ledger kuantitas, mesin diskon
-```
+| Type | Methods |
+| --- | --- |
+| `Cafe` | `new`, `with_config`, `config`, `orders`, `catalog`, `contacts`, `kitchen`, `procurement`, `outlets`, `loyalty`, `operations`, `reports`, `sell`. |
+| `Orders` | `open`, `add_line`, `apply_coupon`, `confirm`, `pay`, `fulfill`, `refund`, `void`, `totals`, `get`, `find`, `for_shift`. |
+| `Operations` | `onboard_outlet`, `close_day`, `open_stocktake`, `close_stocktake`, `reconcile`. |
+| `Reports` | `sales_summary`, `snapshot`. |
+| `Catalog`, `Kitchen`, `Procurement`, `Outlets`, `Loyalty`, `Contacts` | `create_item`, `create_product`, `add_variant`, `set_price`, `find_item`; `create_recipe`, `activate_recipe`, `produce`, `complete`; `create_purchase_order`, `order_purchase_order`, `receive`; `open_shift`, `close_shift`; `expire`; `create`, `find`. |
 
-## Menjalankan
+## Configuration
 
-Crate ini belum dipublikasikan. Pengembangan lokal berjalan di workspace multi-repo:
-package domain berada di direktori sibling, seperti dijelaskan di `PLAN.md` bagian 13.
-Perintah yang tersedia lewat `just`:
+`MatchalatteConfig` is read from `MATCHALATTE_*` environment variables.
 
-```sh
-just test             # test package dengan SQLite
-just test-playground  # smoke test aplikasi playground
-just lint             # rustfmt dan clippy
-just docs             # dokumentasi dengan warning sebagai error
-just test-pg          # test PostgreSQL (butuh Docker)
-just test-mysql       # test MySQL (butuh Docker)
-```
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `MATCHALATTE_CURRENCY` | `IDR` | Default currency. |
+| `MATCHALATTE_TAX_RATE_BPS` | `1100` | Outlet tax rate in basis points. |
+| `MATCHALATTE_SERVICE_CHARGE_BPS` | `0` | Service charge in basis points. |
+| `MATCHALATTE_ROUNDING` | `half_up` | Rounding rule name. |
+| `MATCHALATTE_RESERVATION_MODE` | `none` | `none` or `claim`; other values are rejected. |
+| `MATCHALATTE_ORDER_HOLD_MINUTES` | `15` | Claim hold length, clamped to `0..=1440` minutes. |
 
-Gate lengkap yang dijalankan CI ada di `.github/workflows/ci.yml`.
+`Cafe::with_config` applies `reservation_mode` and `order_hold_minutes` to the
+cashier and installs `points_per_100_minor: 0`. The `currency`, `tax_rate_bps`,
+`service_charge_bps`, and `rounding` fields are stored and returned by
+`config()` but are not applied when the cashier is built at 0.1.0. `Cafe::new`
+uses `MatchalatteConfig::default()`.
 
-## Dokumentasi
+## Errors
 
-- `PLAN.md`: arsitektur, kontrak, schema, alur bisnis, dan roadmap.
-- `AGENTS.md`: aturan wajib untuk agent dan kontributor.
-- `CONTRIBUTING.md`: setup dan pemeriksaan sebelum mengirim perubahan.
-- `CHANGELOG.md`: riwayat versi.
-- `SECURITY.md`: cara melaporkan masalah keamanan.
+Every use case failure surfaces as `CafeError`. Domain package errors are mapped
+at the boundary; dependency error types never appear in the enum.
 
-## Kontribusi
+| Variant | When | Recovery |
+| --- | --- | --- |
+| `InvalidConfig` | A config value is not accepted. | Fix the value and rebuild `Cafe`. |
+| `InvalidInput` | An input field was rejected. | Fix the input. |
+| `NotFound` | The record does not exist. | Fix the ID or create the record. |
+| `Conflict` | The request conflicts with state. | Use another key or finish the old state first. |
+| `Rejected` | The transition or quantity is not allowed. | Change the order or the value. |
+| `Unavailable` | A needed resource is missing. | Provide the resource and retry. |
+| `Backend` | An unclassified lower failure. | Read the message; no automatic retry. |
 
-Buat branch dari `main`, jangan commit langsung ke `main`, dan kirim perubahan lewat pull
-request. Jalankan gate yang relevan sebelum meminta review. Aturan rinci ada di
-`CONTRIBUTING.md` dan `AGENTS.md`.
+Details are in [docs/errors.md](docs/errors.md).
 
-## Lisensi
+## Boundaries
 
-MIT. Lihat `LICENSE.md`.
+- `sell` is not one transaction; if a later step fails, the opened order
+  remains.
+- `sell` does not attach a payment idempotency key by itself; use the manual
+  flow with `NewPayment::key` for retry-safe sales.
+- One open stocktake session per outlet is checked with a query, not a unique
+  index.
+- `onboard_outlet` creates the outlet and register before writing the run row;
+  a failure writing the run does not undo either row.
+- `reconcile` stores the period but reads by `shift_ids`, not by a time filter.
+- The crate defines no event of its own; events come from the domain packages.
+- One order carries one currency; there is no exchange-rate conversion.
+
+## Compatibility
+
+| Consumer | Supported | Notes |
+| --- | --- | --- |
+| Rust | `1.99+` | `rust-version` in `Cargo.toml:5`. |
+| `laravel-rust` | `0.3.0` | Feature `database`; the application picks the driver. |
+| SQLite / PostgreSQL / MySQL | crate features | SQLite in tests; PostgreSQL and MySQL through CI. |
+
+## Non-goals
+
+- HTTP routes, controllers, middleware, and request serialization.
+- Authentication, sessions, roles, and authorization.
+- UI, templates, and frontend assets.
+- Schedules and queues; the application calls use cases on its own schedule.
+- A second source of truth for orders, stock, catalogue, or cash.
+
+## Documentation
+
+- [Specification](docs/specification.md): position, contract, invariants, and boundaries.
+- [Development direction](docs/development-direction.md): what remains before the first publish.
+- [Introduction](docs/introduction.md): identity and first steps.
+- [Installation](docs/installation.md): dependencies, provider, migrations.
+- [Usage](docs/usage.md): sales, operational, and reporting tasks.
+- [Errors](docs/errors.md): every `CafeError` variant and recovery.
+- [Architecture](docs/architecture.md): behavior model, tables, transactions.
+- [Compatibility](docs/compatibility.md): versions, drivers, CI, and publishing.
+- `PLAN.md`, `CONTRIBUTING.md`: design decisions and contribution gates.
+
+## License
+
+MIT. See [LICENSE.md](LICENSE.md).

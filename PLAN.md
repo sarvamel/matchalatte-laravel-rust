@@ -39,6 +39,24 @@ Hasil akhir:
 3. Kontrak backend yang siap dipakai aplikasi lain. Aplikasi penuh, UI, dan otorisasi
    tidak termasuk cakupan; itu fase terpisah setelah package stabil.
 
+### Posisi `matchalatte`
+
+`matchalatte` adalah **engine core backend coffee shop dengan abstraksi penuh**: seluruh use case
+domain kafe (katalog, resep dan dapur, stok, pembelian, outlet dan kas, loyalitas, order, dan
+tugas operasional lintas domain) tersedia lewat satu kontrak `Cafe`, tanpa tipe package bawah di
+signature publik. Kontrak inilah yang mendukung pembangunan **sistem manajemen coffee shop yang
+lengkap dan fungsional** di aplikasi konsumen; sistem lengkapnya sendiri (HTTP, auth, UI,
+schedule, antrean) dibangun di proyek konsumen di atas kontrak ini (bagian 12.1), bukan di repo
+ini. Spesifikasi rinci ada di `docs/specification.md` dan arah pengembangannya di
+`docs/development-direction.md`.
+
+Dari sudut pandang consumer, **semua operasi berjalan melalui API `matchalatte`**: aplikasi
+konsumen tidak mengimpor package bawah, tidak memakai tipe package bawah, dan tidak memanggil
+service package bawah secara langsung. Setiap use case yang dibutuhkan consumer disediakan
+`Cafe` (atau sub-service-nya) dengan DTO, ID, view, dan error milik `matchalatte`; bila sebuah
+operasi belum ada di permukaan `Cafe`, menambahkannya ke kontrak `matchalatte` adalah pekerjaan
+package ini, bukan pekerjaan consumer.
+
 ---
 
 ## 2. Keputusan yang sudah dikunci
@@ -60,6 +78,8 @@ Hasil akhir:
 | Publish | bertahap, urutan topologis, setelah gate lulus |
 | Nama crate | buah, opaque, tidak menjelaskan fungsi |
 | Cakupan | package abstraksi dan engine core backend; UI, auth, otorisasi ditunda |
+| Posisi `matchalatte` | engine core backend coffee shop dengan abstraksi penuh; sistem manajemen coffee shop yang lengkap dibangun konsumen di atas kontrak `Cafe` |
+| Akses consumer | semua operasi melalui API `matchalatte`; consumer tidak mengimpor package bawah |
 
 ---
 

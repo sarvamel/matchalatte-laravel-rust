@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## Unreleased
 
+### Added
+
+- Consumer-complete `Cafe` surface: contacts (`create`, `find`), shift opening
+  (`Outlets::open_shift`), catalogue writes (`create_item`, `create_product`,
+  `add_variant`, `set_price`), purchase order creation (`create_purchase_order`,
+  `order_purchase_order`), and recipe creation (`create_recipe`, `activate_recipe`),
+  so every consumer operation goes through the `matchalatte` API.
+- End-to-end chain test (`tests/chain.rs`) driving receive, produce, sell, refund,
+  and shift close entirely through `Cafe`.
+- Documentation set: specification, development direction, introduction,
+  installation, usage, errors, and compatibility, plus a package usage skill.
+
 ### Changed
 
 - Move the public contract to `src/structs/` with one declaration per file, every enum under

@@ -3,6 +3,10 @@
 The public contract lives under `src/structs/`. Every type there belongs to
 `matchalatte`; a lower package type never appears in a public signature.
 
+Positioning and invariants are specified in [Specification](specification.md);
+remaining work and the decision backlog are in
+[Development direction](development-direction.md).
+
 ## Contract tree
 
 ```text
@@ -124,8 +128,8 @@ package state it does not have.
   typed-ID macro table. A file never holds two declarations.
 - Every enum is a file under `src/structs/enums/<enum>.rs`, whatever resource it
   belongs to.
-- A resource with one struct is a single file (`item_view.rs`). A resource with
-  more than one struct is a directory with one struct per file and a `mod.rs`
+- A resource with one struct is a single file (`src/structs/item_view.rs`). A resource with
+  more than one struct is a directory with one struct per file and a `src/structs/mod.rs`
   that declares and re-exports.
 - One file holds one implementation, not a fixed number of lines. A single coherent
   block (one struct with its impl, one enum, one function) stays in one file even
