@@ -13,7 +13,7 @@ catalogue, kitchen, stock, purchasing, outlets, loyalty, orders, and cross-domai
 operational tasks from twelve cafe packages.
 
 > **Status 0.1.0.** The public contract (`src/structs/`), `Cafe` with one
-> sub-service per area, the composed `sell` flow, and the operational domain
+> sub-service per area, the one-call `sell` flow, and the operational domain
 > (`Operations`, `Reports`) are implemented and tested. The crate is not yet
 > published to crates.io.
 
@@ -30,15 +30,16 @@ operational tasks from twelve cafe packages.
 
 ## What this is
 
-A composition package. This crate owns the public contract for consumer
-applications (typed IDs, inputs, views, enums, `CafeError`), registers every
-cafe package provider, reads `MATCHALATTE_*` configuration, and stores the
-operational state that has no lower owner: day close, stocktake, reconciliation,
-report snapshots, and onboarding.
+This crate is the backend engine a coffee shop application runs on. It owns
+the public contract for consumer applications (typed IDs, inputs, views,
+enums, `CafeError`), registers every cafe package provider, reads
+`MATCHALATTE_*` configuration, and stores the operational state that has no
+lower owner: day close, stocktake, reconciliation, report snapshots, and
+onboarding.
 
-`Cafe` owns no order, stock, or catalogue state. Every use case calls the
-package that owns that state; this crate composes the calls, maps records into
-contract types, and stores only cross-domain operational state.
+`Cafe` owns no order, stock, or catalogue state. Every use case runs through
+the package that owns that state; this crate sequences the calls, maps records
+into contract types, and stores only cross-domain operational state.
 
 This contract supports building a complete, functional coffee shop management
 system in a consumer application. The consumer application adds HTTP, auth,
@@ -134,7 +135,7 @@ framework type in the period fields of `NewReconciliation` and
 
 `Orders` is a thin surface over the cashier: the DTOs belong to this crate,
 while order transitions, payment, fulfillment, and refund are executed by the
-cashier. `Cafe::sell` composes open, line, confirm, pay, and fulfill without
+cashier. `Cafe::sell` runs open, line, confirm, pay, and fulfill in sequence without
 writing order state itself. Operational state is stored in `matchalatte_*`
 tables as status, period, and aggregates, never as copies of order, stock, or
 catalogue records.

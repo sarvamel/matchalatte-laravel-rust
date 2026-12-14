@@ -3,11 +3,11 @@ name = "matchalatte-laravel"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.99"
-description = "Cafe backend orchestration that wires every package into usable use cases."
+description = "Cafe backend engine that wires every package into usable use cases."
 license = "MIT"
 repository = "https://github.com/sarvamel/matchalatte-laravel-rust"
 readme = "README.md"
-keywords = ["laravel", "cafe", "orchestration", "rust"]
+keywords = ["laravel", "cafe", "backend", "rust"]
 categories = ["development-tools", "web-programming"]
 include = [
     "src/**",
