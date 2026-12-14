@@ -88,3 +88,20 @@ id_type!(
     /// A contact identifier.
     ContactId
 );
+
+id_type!(
+    /// A catalogue product identifier.
+    ProductId
+);
+id_type!(
+    /// A catalogue price identifier.
+    PriceId
+);
+id_type!(
+    /// A purchase order identifier.
+    PurchaseOrderId
+);
+id_type!(
+    /// A purchase order line identifier.
+    PurchaseOrderLineId
+);

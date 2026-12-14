@@ -1,0 +1,38 @@
+# Errors and pitfalls
+
+Reference summary for `matchalatte-laravel` 0.1.0 (`612e14a`). The full matrix lives in
+[docs/errors.md](../../../../docs/errors.md).
+
+## Error matrix
+
+| Variant | Typical cause | Fix |
+| --- | --- | --- |
+| `InvalidConfig` | reservation mode other than `none` or `claim` | fix config and rebuild `Cafe` |
+| `InvalidInput` | rejected field value (quantity, amount, currency, date format) | fix the input |
+| `NotFound` | unknown order, batch, item, shift, stocktake, and similar | fix the ID or create the record |
+| `Conflict` | duplicate key, closed shift, second day close for an outlet and date, second stocktake session | finish the old state or use a new key |
+| `Rejected` | wrong order status, overpayment, over-refund, mismatched register or shift | change the step order or value |
+| `Unavailable` | missing recipe or insufficient stock | provide the resource and retry |
+| `Backend` | unclassified lower failure; catalogue, loyalty, and database errors land here | read the message; fix the cause, no automatic retry |
+
+## Pitfalls
+
+- `sell` is not one transaction and not idempotent as a whole. A retry opens a new
+  order. Attach `NewPayment::key(..)` or drive the manual steps with
+  `confirm`/`pay`/`fulfill` keys.
+- Confirm, fulfill, pay, and refund keys are per operation. Reusing a key for a
+  different order or amount returns the stored result of the first call.
+- Open shifts through `outlets().open_shift` with a staff contact from
+  `contacts().create`. A shift runs on one register of one outlet.
+- Coupons applied through `Cafe` redeem with the order as redeemer. A per-user
+  coupon limit therefore counts orders, not members, on this surface.
+- Config fields `currency`, `tax_rate_bps`, `service_charge_bps`, and `rounding`
+  are stored but not applied to the cashier. Only `reservation_mode` and
+  `order_hold_minutes` take effect, and loyalty earning is `0` (`points_per_100_minor`).
+- `onboard_outlet` writes the outlet and register before the run row. If the run
+  write fails, both rows remain and a retry with a new key hits `Conflict`.
+- One open stocktake per outlet is checked with a query, not a unique index.
+- `reconcile` and `snapshot` store the period but read by `shift_ids`. Passing the
+  wrong shift list prices the wrong period silently.
+- The crate defines no events. Listen to the owning packages' domain events.
+- One order carries one currency. Mixed-currency payments fail at the cashier.

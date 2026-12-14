@@ -31,3 +31,16 @@ pub(crate) fn batch_view(result: manggagedong_laravel::BatchResult) -> BatchView
             .collect(),
     }
 }
+
+pub(crate) fn recipe_view(recipe: pisangambon_laravel::Recipe) -> crate::structs::RecipeView {
+    crate::structs::RecipeView {
+        id: recipe.id.into(),
+        key: recipe.key,
+        name: recipe.name,
+        product_item_id: recipe.product_item_id.into(),
+        output_item_id: recipe.output_item_id.into(),
+        output_quantity: recipe.output_quantity,
+        output_unit: recipe.output_unit,
+        active: recipe.active,
+    }
+}

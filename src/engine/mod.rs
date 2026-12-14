@@ -5,6 +5,7 @@
 
 mod cafe;
 mod catalog;
+mod contacts;
 mod kitchen;
 mod loyalty;
 mod operations;
@@ -17,6 +18,7 @@ mod convert;
 
 pub use cafe::Cafe;
 pub use catalog::Catalog;
+pub use contacts::Contacts;
 pub use kitchen::Kitchen;
 pub use loyalty::Loyalty;
 pub use operations::Operations;

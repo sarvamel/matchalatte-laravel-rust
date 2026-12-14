@@ -23,15 +23,19 @@ mod provider;
 mod structs;
 
 pub use config::MatchalatteConfig;
-pub use engine::{Cafe, Catalog, Kitchen, Loyalty, Operations, Orders, Outlets, Procurement, Reports};
+pub use engine::{Cafe, Catalog, Contacts, Kitchen, Loyalty, Operations, Orders, Outlets, Procurement, Reports};
 pub use provider::{MatchalatteServiceProvider, register};
 pub use structs::{
-    BatchId, BatchMovementView, BatchStatus, BatchView, CafeError, CafeResult, Channel, ContactId, DayCloseView,
-    DiscountView, ExpiredPointsView, FulfillmentLineView, FulfillmentView, ItemId, ItemKind, ItemView, LineId,
-    LineView, MemberId, ModifierId, NewBatch, NewDayClose, NewLine, NewOnboarding, NewOrder, NewPayment, NewReceipt,
-    NewReceiptLine, NewReconciliation, NewRefund, NewReportSnapshot, NewStocktake, OnboardingStatus, OnboardingView,
-    OrderId, OrderStatus, OrderView, OutletId, PaymentId, PaymentMethod, PaymentView, ReceiptView, RecipeId,
+    BatchId, BatchMovementView, BatchStatus, BatchView, CafeError, CafeResult, Channel, ContactId, ContactKind,
+    ContactView, DayCloseView, DiscountView, ExpiredPointsView, FulfillmentLineView, FulfillmentView, ItemId, ItemKind,
+    ItemView, LineId, LineView, MemberId, ModifierId, NewBatch, NewContact, NewDayClose, NewItem, NewLine,
+    NewOnboarding, NewOrder, NewPayment, NewPrice, NewProduct, NewPurchaseOrder, NewPurchaseOrderLine, NewReceipt,
+    NewReceiptLine, NewRecipe, NewRecipeLine, NewReconciliation, NewRefund, NewReportSnapshot, NewShift, NewStocktake,
+    NewVariant, OnboardingStatus, OnboardingView, OrderId, OrderStatus, OrderView, OutletId, PaymentId, PaymentMethod,
+    PaymentView, PriceId, PriceView, ProductId, ProductView, PurchaseOrderId, PurchaseOrderLineId,
+    PurchaseOrderLineView, PurchaseOrderStatus, PurchaseOrderView, ReceiptView, RecipeId, RecipeView,
     ReconciliationFindingView, ReconciliationStatus, ReconciliationView, RefundId, RefundView, RegisterId, ReportKind,
     ReportSnapshotView, SaleInput, SaleLine, SaleResult, SalesSummaryView, ShiftId, ShiftStatus, ShiftSummaryView,
-    StocktakeCount, StocktakeLineView, StocktakeStatus, StocktakeView, TotalsView, VariantId,
+    ShiftView, StockMode, StocktakeCount, StocktakeLineView, StocktakeStatus, StocktakeView, TotalsView, VariantId,
+    VariantView,
 };
