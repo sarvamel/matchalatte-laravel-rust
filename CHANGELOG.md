@@ -25,6 +25,7 @@ All notable changes to this project are documented here. The format follows
 - Hold one implementation per file in the engine; a task keeps its private helpers in the task
   file, and a surface with several tasks becomes a directory named after it.
 - Record the realised contract and engine trees in `docs/architecture.md`.
+- Remove package-count wording from the README and package documentation.
 
 ## 0.1.0 - 2026-12-11
 

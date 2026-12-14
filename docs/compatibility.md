@@ -12,7 +12,7 @@ Version evidence for `matchalatte-laravel` 0.1.0 at commit `612e14a`
 | MSRV / edition | Rust 1.99 / 2024 | `Cargo.toml:4-5` |
 | Framework dep | `laravel-rust` 0.3.0 with feature `database` | `Cargo.toml:41-42` |
 | Workspace deps | `serde 1`, `thiserror 2` (lock: `serde 1.0.230`, `thiserror 2.0.21`) | `Cargo.toml:43-44`, `Cargo.lock` |
-| Domain deps | twelve cafe packages at `0.1.0` from crates.io | `Cargo.toml:45-56` |
+| Domain deps | cafe packages at `0.1.0` from crates.io | `Cargo.toml:45-56` |
 | License | MIT | `Cargo.toml:7`, `LICENSE.md` |
 | Lints | `unsafe_code = "forbid"`, `missing_docs = "warn"`, clippy `dbg_macro`/`todo`/`unimplemented` = `"warn"` | `Cargo.toml:29-36` |
 

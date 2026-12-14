@@ -1,7 +1,7 @@
 # Specification
 
 `matchalatte-laravel` 0.1.0 (`612e14a`) is the core backend engine for a coffee shop
-with full abstraction. It composes the twelve cafe domain packages into one public
+with full abstraction. It composes the cafe domain packages into one public
 contract, `Cafe`, so a consumer application can build a complete, functional coffee
 shop management system on top of it. The design authority is `PLAN.md`; this page
 states the shipped contract at 0.1.0.

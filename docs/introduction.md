@@ -3,7 +3,7 @@
 `matchalatte-laravel` is the core backend engine for a coffee shop, with full
 abstraction, for [Laravel for Rust](https://crates.io/crates/laravel-rust). One
 `Cafe` unifies catalogue, kitchen, stock, purchasing, outlets, loyalty, orders,
-and cross-domain operational tasks from twelve cafe packages behind a single
+and cross-domain operational tasks behind a single
 public contract that belongs to this crate.
 
 The contract supports building a complete, functional coffee shop management

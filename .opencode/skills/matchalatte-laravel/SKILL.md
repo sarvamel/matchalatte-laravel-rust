@@ -6,7 +6,7 @@ description: Use when wiring or using the matchalatte-laravel 0.1.0 cafe backend
 # matchalatte-laravel usage
 
 `matchalatte-laravel` is the core backend engine for a coffee shop with full abstraction.
-It composes the twelve cafe domain packages behind one `Cafe` facade whose types all
+It composes the cafe domain packages behind one `Cafe` facade whose types all
 belong to this crate. It owns no order, stock, or catalogue state; each use case calls
 the package that owns that state. It also owns the cross-domain operational domain:
 day closes, stocktakes, reconciliations, report snapshots, and onboarding runs.
