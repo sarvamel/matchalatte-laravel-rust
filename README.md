@@ -12,16 +12,16 @@ The core backend engine for a coffee shop, with full abstraction, for
 catalogue, kitchen, stock, purchasing, outlets, loyalty, orders, and cross-domain
 operational tasks.
 
-> **Status 0.1.0.** The public contract (`src/structs/`), `Cafe` with one
+> **Status 0.2.8.** The public contract (`src/structs/`), `Cafe` with one
 > sub-service per area, the one-call `sell` flow, and the operational domain
-> (`Operations`, `Reports`) are implemented and tested. The crate is not yet
-> published to crates.io.
+> (`Operations`, `Reports`) are implemented and tested. The crate is published
+> on crates.io at `0.2.8`.
 
 ## Status
 
 | Field | Value |
 | --- | --- |
-| Version | `0.1.0` |
+| Version | `0.2.8` |
 | Rust | `1.99` |
 | Framework | `laravel-rust` `0.3.0` (feature `database`) |
 | Database | SQLite, PostgreSQL, or MySQL through crate features |
@@ -59,17 +59,17 @@ authorization, UI, scheduling, and queues. See
 - Rust `1.99+` (`Cargo.toml:5`).
 - `laravel-rust` `0.3.0` with the `database` feature (`Cargo.toml:42`).
 - One driver feature: `sqlite`, `postgres`, or `mysql` (`Cargo.toml:60-63`).
-- The cafe domain packages at `0.1.0`, resolved by Cargo from crates.io
-  (`Cargo.toml:45-56`).
+- The cafe domain packages declared at `0.1.8` in `Cargo.toml:45-56`; Cargo
+  resolves compatible `0.1.x` releases from crates.io.
 - A database; no external network service.
 
 ## Installation
 
-The crate is not published yet. From a sibling checkout, use a path dependency:
+Install the published crate and select one driver feature:
 
 ```toml
 [dependencies]
-matchalatte-laravel = { path = "../matchalatte-laravel-rust", features = ["sqlite"] }
+matchalatte-laravel = { version = "0.2.8", features = ["sqlite"] }
 laravel-rust = { version = "0.3.0", features = ["database-sqlite"] }
 ```
 
@@ -131,7 +131,8 @@ is no giant struct.
 Every type a caller sees belongs to this crate. No domain package type appears
 in a public signature. The documented exception is the `laravel::time::Timestamp`
 framework type in the period fields of `NewReconciliation` and
-`NewReportSnapshot`.
+`NewReportSnapshot` and the validity-window fields of `NewPrice`
+(`starts_at`, `ends_at`).
 
 `Orders` is a thin surface over the cashier: the DTOs belong to this crate,
 while order transitions, payment, fulfillment, and refund are executed by the
@@ -194,7 +195,7 @@ lines and `.without_fulfillment()` skips fulfillment. For per-step control, use
 `Cafe::with_config` applies `reservation_mode` and `order_hold_minutes` to the
 cashier and installs `points_per_100_minor: 0`. The `currency`, `tax_rate_bps`,
 `service_charge_bps`, and `rounding` fields are stored and returned by
-`config()` but are not applied when the cashier is built at 0.1.0. `Cafe::new`
+`config()` but are not applied when the cashier is built at 0.2.8. `Cafe::new`
 uses `MatchalatteConfig::default()`.
 
 ## Errors
@@ -247,7 +248,6 @@ Details are in [docs/errors.md](docs/errors.md).
 ## Documentation
 
 - [Specification](docs/specification.md): position, contract, invariants, and boundaries.
-- [Development direction](docs/development-direction.md): what remains before the first publish.
 - [Introduction](docs/introduction.md): identity and first steps.
 - [Installation](docs/installation.md): dependencies, provider, migrations.
 - [Usage](docs/usage.md): sales, operational, and reporting tasks.

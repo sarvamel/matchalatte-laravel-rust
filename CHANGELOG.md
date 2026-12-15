@@ -32,6 +32,8 @@ All notable changes to this project are documented here. The format follows
   file, and a surface with several tasks becomes a directory named after it.
 - Record the realised contract and engine trees in `docs/architecture.md`.
 - Remove package-count wording from the README and package documentation.
+- Correct the README version, registry status, install path, dependency versions, and
+  `Timestamp` exception, and remove the stale development-direction link.
 
 ## 0.1.0 - 2026-12-11
 
