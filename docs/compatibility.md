@@ -1,18 +1,18 @@
 # Compatibility
 
-Version evidence for `matchalatte-laravel` 0.1.0 at commit `612e14a`
-(2026-12-15 audit). The crate is not yet published to crates.io.
+Version evidence for `matchalatte-laravel` 0.2.8.
+The crate is published on crates.io at `0.2.8` (tag `v0.2.8`, 2026-12-15).
 
 ## Versions
 
 | Item | Value | Source |
 | --- | --- | --- |
-| Package | `matchalatte-laravel` 0.1.0 | `Cargo.toml:1-3` |
+| Package | `matchalatte-laravel` 0.2.8 | `Cargo.toml:1-3` |
 | Library | `matchalatte_laravel` | `Cargo.toml:22-24` |
 | MSRV / edition | Rust 1.99 / 2024 | `Cargo.toml:4-5` |
 | Framework dep | `laravel-rust` 0.3.0 with feature `database` | `Cargo.toml:41-42` |
 | Workspace deps | `serde 1`, `thiserror 2` (lock: `serde 1.0.230`, `thiserror 2.0.21`) | `Cargo.toml:43-44`, `Cargo.lock` |
-| Domain deps | cafe packages at `0.1.0` from crates.io | `Cargo.toml:45-56` |
+| Domain deps | cafe packages at `0.1.8` from crates.io | `Cargo.toml:45-56` |
 | License | MIT | `Cargo.toml:7`, `LICENSE.md` |
 | Lints | `unsafe_code = "forbid"`, `missing_docs = "warn"`, clippy `dbg_macro`/`todo`/`unimplemented` = `"warn"` | `Cargo.toml:29-36` |
 
@@ -71,11 +71,11 @@ From [`.github/workflows/ci.yml`](../.github/workflows/ci.yml):
   `OnboardingView`, `SalesSummaryView`, `ReportSnapshotView`).
 - Errors: `CafeError`, `CafeResult`. The crate defines no events of its own.
 
-## Known boundaries at 0.1.0
+## Known boundaries at 0.2.8
 
 | ID | Status | Detail |
 | --- | --- | --- |
-| D-001 | open | The crate is not published to crates.io; installation uses a path dependency. |
+| D-001 | resolved | The crate is published on crates.io at `0.2.8`; install with `version = "0.2.8"`. |
 | D-002 | open | `sell` is a composition, not one transaction, and is not idempotent as a whole. |
 | D-003 | fixed in this pass | `Cafe` had no open-shift surface; `Outlets::open_shift` now opens shifts through the contract. |
 | D-004 | open | One open stocktake per outlet is query-checked, not unique-indexed. |
