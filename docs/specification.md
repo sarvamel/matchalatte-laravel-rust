@@ -1,10 +1,10 @@
 # Specification
 
-`matchalatte-laravel` 0.1.0 (`612e14a`) is the core backend engine for a coffee shop
+`matchalatte-laravel` 0.2.8 is the core backend engine for a coffee shop
 with full abstraction. It composes the cafe domain packages into one public
 contract, `Cafe`, so a consumer application can build a complete, functional coffee
 shop management system on top of it. The design authority is `PLAN.md`; this page
-states the shipped contract at 0.1.0.
+states the shipped contract at 0.2.8.
 
 ## Position
 
@@ -90,7 +90,7 @@ this crate, transitions do not.
 (`none` or `claim`) and `order_hold_minutes` (clamped to `0..=1440` minutes) to
 the cashier, with `points_per_100_minor: 0`. The `currency`, `tax_rate_bps`,
 `service_charge_bps`, and `rounding` fields are stored and returned by
-`config()` but are not applied when the cashier is built at 0.1.0.
+`config()` but are not applied when the cashier is built at 0.2.8.
 
 | Key | Default | Meaning |
 | --- | --- | --- |
@@ -128,7 +128,7 @@ once per run: a repeated shift ID does not count its orders twice.
 6. Every consumer operation is available through `Cafe` or a sub-service; no
    consumer code needs a lower package import.
 
-## Known boundaries at 0.1.0
+## Known boundaries at 0.2.8
 
 - `sell` is a composition, not one transaction: if a later step fails, the
   already opened order remains. `sell` does not attach a payment idempotency
@@ -140,7 +140,7 @@ once per run: a repeated shift ID does not count its orders twice.
 - `reconcile` and `snapshot` store the period but read orders by `shift_ids`,
   not by a time filter.
 - Loyalty earning through the cashier is configured with
-  `points_per_100_minor: 0` at 0.1.0; `loyalty()` exposes expiry only.
+  `points_per_100_minor: 0` at 0.2.8; `loyalty()` exposes expiry only.
 - This crate defines no event of its own. Domain events come from the owning
   packages after their writes commit.
 - One order carries one currency; there is no exchange-rate conversion.
