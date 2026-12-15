@@ -1,6 +1,6 @@
 [package]
 name = "matchalatte-laravel"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.99"
 description = "Cafe backend engine that wires every package into usable use cases."
