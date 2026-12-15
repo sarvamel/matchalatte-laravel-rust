@@ -1,6 +1,6 @@
 [package]
 name = "matchalatte-laravel"
-version = "0.2.0"
+version = "0.2.8"
 edition = "2024"
 rust-version = "1.99"
 description = "Cafe backend engine that wires every package into usable use cases."
@@ -42,18 +42,18 @@ workspace = true
 laravel-rust = { version = "0.3.0", default-features = false, features = ["database"] }
 serde = { version = "1", features = ["derive"] }
 thiserror = "2"
-dukupalembang-laravel = "0.1.0"
-sawomatang-laravel = "0.1.0"
-salakbali-laravel = "0.1.0"
-nanasmadu-laravel = "0.1.0"
-pisangambon-laravel = "0.1.0"
-manggagedong-laravel = "0.1.0"
-jeruknipis-laravel = "0.1.0"
-sirsakratu-laravel = "0.1.0"
-markisaungu-laravel = "0.1.0"
-lecibangkok-laravel = "0.1.0"
-jambubiji-laravel = "0.1.0"
-nanasmuda-laravel = "0.1.0"
+dukupalembang-laravel = "0.1.8"
+sawomatang-laravel = "0.1.8"
+salakbali-laravel = "0.1.8"
+nanasmadu-laravel = "0.1.8"
+pisangambon-laravel = "0.1.8"
+manggagedong-laravel = "0.1.8"
+jeruknipis-laravel = "0.1.8"
+sirsakratu-laravel = "0.1.8"
+markisaungu-laravel = "0.1.8"
+lecibangkok-laravel = "0.1.8"
+jambubiji-laravel = "0.1.8"
+nanasmuda-laravel = "0.1.8"
 
 # Applications choose their own driver. These features only let this crate
 # build on its own, for `cargo publish` and docs.rs.
