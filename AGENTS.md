@@ -1,7 +1,7 @@
 # AGENTS: MATCHALATTE BACKEND
 
 > Instruksi wajib untuk agent yang bekerja di proyek kafe `matchalatte`.
-> Dokumen desain lengkap: `PLAN.md`.
+> Spesifikasi produk: `MASTER_BUILD_SPECIFICATION.md`; arsip desain: `PLAN.md`.
 
 ## 1. Bentuk proyek
 
@@ -85,8 +85,8 @@ bersarang yang melebihi stack thread uji default 2 MiB pada build workspace.
 
 ## 7. Kebenaran dokumen
 
-- `PLAN.md` adalah sumber kebenaran desain. Perubahan nama, DAG, atau layout wajib
-  memperbarui `PLAN.md` dalam perubahan yang sama.
-- `MASTER_BUILD_SPECIFICATION.md` adalah alias tipis yang menunjuk `PLAN.md`;
-  perbarui peta section di dalamnya dalam perubahan yang sama bila penomoran
-  section `PLAN.md` berubah.
+- `MASTER_BUILD_SPECIFICATION.md` adalah spesifikasi produk tunggal untuk
+  siklus pengembangan berikutnya; `PLAN.md` adalah arsip desain historis.
+  Perubahan nama, DAG, layout, atau fitur wajib memperbarui
+  `MASTER_BUILD_SPECIFICATION.md` dalam perubahan yang sama, dan `PLAN.md`
+  hanya bila keputusan desain historisnya ikut berubah.

@@ -4,7 +4,9 @@
 with full abstraction. It composes the cafe domain packages into one public
 contract, `Cafe`, so a consumer application can build a complete, functional coffee
 shop management system on top of it. The design authority is `PLAN.md`; this page
-states the shipped contract at 0.2.8.
+states the shipped contract at 0.2.8. For the next development cycle,
+`MASTER_BUILD_SPECIFICATION.md` is the consolidated specification and
+`PLAN.md` remains the design archive.
 
 ## Position
 
