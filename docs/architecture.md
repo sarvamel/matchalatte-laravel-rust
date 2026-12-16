@@ -162,7 +162,10 @@ src/engine/
 │   ├── lookup.rs
 │   └── payment.rs
 ├── outlets.rs
-├── procurement.rs
+├── procurement/     purchase orders and receiving, by concern
+│   ├── mod.rs
+│   ├── draft.rs
+│   └── receiving.rs
 └── reports.rs       read models and snapshots
 ```
 
