@@ -5,7 +5,7 @@
 - In scope: `matchalatte-laravel` 0.2.8 (`/root/project/matchalatte-laravel-rust`) source,
   tests, migrations, Cargo/lock, CI, PLAN, README/docs, and the skill at
   `.opencode/skills/matchalatte-laravel/`.
-- In this pass: strengthened `PLAN.md` positioning, added `docs/specification.md` and
+- In this pass: strengthened the former `PLAN.md` positioning (now in `MASTER_BUILD_SPECIFICATION.md`), added `docs/specification.md` and
   `docs/development-direction.md`, converted the README to English, added the missing
   docs, added the consumer-complete `Cafe` surface (contacts, shift opening, catalogue
   writes, purchase order creation, recipe creation), and added the end-to-end chain test.
@@ -14,7 +14,7 @@
 
 ## Sources read
 
-- `PLAN.md`, `AGENTS.md`, `Cargo.toml`, `Cargo.lock` (versions), `CHANGELOG.md`,
+- `MASTER_BUILD_SPECIFICATION.md` (formerly `PLAN.md`), `AGENTS.md`, `Cargo.toml`, `Cargo.lock` (versions), `CHANGELOG.md`,
   `.github/workflows/ci.yml`.
 - `src/lib.rs`, `src/provider.rs`, `src/config.rs`, `src/engine/*.rs`,
   `src/engine/operations/*.rs`, `src/engine/operations/stocktake/*.rs`,
@@ -77,7 +77,7 @@
 | D-009 | fixed in this pass | README was an uncommitted Indonesian draft; converted to English. |
 | D-010 | fixed in this pass | Missing docs and skill; added. |
 | D-011 | fixed in this pass | Missing end-to-end chain test; added as `tests/chain.rs`. |
-| D-012 | open | PLAN section 12.5 examples (`open_orders`, `sales_daily`, `low_stock`) do not exist; section 7.11 API is authoritative until decided. |
+| D-012 | specified next | Former PLAN section 12.5 examples (`open_orders`, `sales_daily`, `low_stock`) are approved for implementation in `MASTER_BUILD_SPECIFICATION.md` section 8.3 (operator decision 2026-12-16); not yet implemented. |
 
 ## Probe log
 
@@ -95,7 +95,7 @@ Run from `/root/project/matchalatte-laravel-rust` on 2026-12-15.
 
 ## Decision log
 
-- Positioning strengthened in `PLAN.md` section 1 and the locked-decisions table:
+- Positioning strengthened in the former `PLAN.md` section 1 (now `MASTER_BUILD_SPECIFICATION.md` sections 1 to 2) and the locked-decisions table:
   core backend engine with full abstraction; the complete coffee shop system is
   built by the consumer on this contract.
 - Consumer boundary recorded: every consumer operation goes through the
@@ -103,7 +103,7 @@ Run from `/root/project/matchalatte-laravel-rust` on 2026-12-15.
   around with lower package imports.
 - Closed the consumer-surface gaps found by audit: contacts, shift opening,
   catalogue writes, purchase order creation/order, recipe creation/activation.
-- Kept `PLAN.md` sections 7.11 and 12.5 as-is; the discrepancy is backlog D-012.
+- Kept the former `PLAN.md` sections 7.11 and 12.5 as-is in that pass; D-012 is now specified next in `MASTER_BUILD_SPECIFICATION.md` section 8.3.
 - Did not run PostgreSQL/MySQL locally (CI covers them); did not publish.
 
 ## Delivery report

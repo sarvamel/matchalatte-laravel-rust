@@ -1,7 +1,7 @@
 # AGENTS: MATCHALATTE BACKEND
 
 > Instruksi wajib untuk agent yang bekerja di proyek kafe `matchalatte`.
-> Spesifikasi produk: `MASTER_BUILD_SPECIFICATION.md`; arsip desain: `PLAN.md`.
+> Spesifikasi produk: `MASTER_BUILD_SPECIFICATION.md` (termasuk arsip desain ex-PLAN di Appendix C).
 
 ## 1. Bentuk proyek
 
@@ -39,7 +39,7 @@ Langkah wajib:
 4. Hapus fitur contoh template: greeting, command `*:greet`, route, view, asset,
    `ExampleRecord`, dan migrasi `example_records`.
 5. Sesuaikan `description`, `repository`, `keywords`, dan `include` di `Cargo.toml`.
-6. Tambahkan dependency internal sesuai DAG di `PLAN.md` bagian 5.
+6. Tambahkan dependency internal sesuai DAG di `MASTER_BUILD_SPECIFICATION.md` section 5.
 7. Pertahankan `playground/`; ia harus mendaftarkan provider package.
 8. Jalankan gate package sebelum menyatakan selesai.
 
@@ -54,7 +54,7 @@ Langkah wajib:
 
 ## 4. Dependency
 
-- Arah dependency hanya dari lapisan atas ke lapisan bawah; DAG ada di `PLAN.md`.
+- Arah dependency hanya dari lapisan atas ke lapisan bawah; DAG ada di `MASTER_BUILD_SPECIFICATION.md` section 5.
 - DILARANG membuat siklus antar-package.
 - DILARANG memakai foreign key antar-package. Gunakan ID/opaque key dan validasi service.
 - Prefix tabel, kolom rujukan, nama migrasi, index, key idempotency, cache, event, command,
@@ -81,12 +81,11 @@ bersarang yang melebihi stack thread uji default 2 MiB pada build workspace.
 
 - Jangan publish ke crates.io, membuat tag, atau membuat GitHub release tanpa persetujuan
   operator.
-- Urutan publish mengikuti `PLAN.md` bagian 15.2.
+- Urutan publish mengikuti `MASTER_BUILD_SPECIFICATION.md` section 15.
 
 ## 7. Kebenaran dokumen
 
-- `MASTER_BUILD_SPECIFICATION.md` adalah spesifikasi produk tunggal untuk
-  siklus pengembangan berikutnya; `PLAN.md` adalah arsip desain historis.
-  Perubahan nama, DAG, layout, atau fitur wajib memperbarui
-  `MASTER_BUILD_SPECIFICATION.md` dalam perubahan yang sama, dan `PLAN.md`
-  hanya bila keputusan desain historisnya ikut berubah.
+- `MASTER_BUILD_SPECIFICATION.md` adalah spesifikasi produk tunggal dan
+  arsip desain (Appendix C memuat bekas isi `PLAN.md`, yang sudah digabung
+  dan dihapus sebagai file terpisah). Perubahan nama, DAG, layout, atau
+  fitur wajib memperbarui file yang sama dalam perubahan yang sama.

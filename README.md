@@ -255,7 +255,7 @@ Details are in [docs/errors.md](docs/errors.md).
 - [Errors](docs/errors.md): every `CafeError` variant and recovery.
 - [Architecture](docs/architecture.md): behavior model, tables, transactions.
 - [Compatibility](docs/compatibility.md): versions, drivers, CI, and publishing.
-- `PLAN.md`, `CONTRIBUTING.md`: design decisions and contribution gates.
+- `MASTER_BUILD_SPECIFICATION.md`, `CONTRIBUTING.md`: product specification and contribution gates.
 
 ## License
 
