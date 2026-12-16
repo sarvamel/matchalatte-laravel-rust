@@ -10,6 +10,8 @@ permissions:
 env:
     CARGO_TERM_COLOR: always
     CARGO_INCREMENTAL: 0
+    # The chain test overflows the default 2 MiB test-thread stack.
+    RUST_MIN_STACK: 16777216
 
 jobs:
     verify:
@@ -36,7 +38,7 @@ jobs:
               run: cargo fmt --all -- --check
 
             - name: Lint
-              run: cargo clippy --workspace --all-targets -- -D warnings
+              run: cargo clippy --workspace --all-targets --all-features -- -D warnings
 
             - name: Test
               run: |
@@ -45,7 +47,7 @@ jobs:
                   cargo test -p playground
 
             - name: Build documentation
-              run: RUSTDOCFLAGS="-D warnings" cargo doc --no-deps -p matchalatte-laravel --features sqlite
+              run: RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features
 
             - name: Verify the package
               run: cargo publish -p matchalatte-laravel --dry-run --features sqlite

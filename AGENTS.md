@@ -68,12 +68,14 @@ Tugas hanya dianggap selesai bila lulus di package yang diubah:
 ```sh
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets --all-features -- -D warnings
-cargo test --workspace --features sqlite
+RUST_MIN_STACK=16777216 cargo test --workspace --features sqlite
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features
 ```
 
 Untuk perubahan lintas package, jalankan gate yang sama di repository orkestrasi.
 Jangan mengklaim lulus untuk perintah yang tidak dijalankan.
+`RUST_MIN_STACK=16777216` wajib pada perintah test: chain test melintasi transaksi
+bersarang yang melebihi stack thread uji default 2 MiB pada build workspace.
 
 ## 6. Rilis
 
@@ -85,3 +87,6 @@ Jangan mengklaim lulus untuk perintah yang tidak dijalankan.
 
 - `PLAN.md` adalah sumber kebenaran desain. Perubahan nama, DAG, atau layout wajib
   memperbarui `PLAN.md` dalam perubahan yang sama.
+- `MASTER_BUILD_SPECIFICATION.md` adalah alias tipis yang menunjuk `PLAN.md`;
+  perbarui peta section di dalamnya dalam perubahan yang sama bila penomoran
+  section `PLAN.md` berubah.

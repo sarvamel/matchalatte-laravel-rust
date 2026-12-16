@@ -2,8 +2,8 @@ set shell := ["bash", "-cu"]
 
 # Run the package test suite against SQLite in memory.
 test:
-    cargo test -p matchalatte-laravel --all-targets --features sqlite
-    cargo test -p matchalatte-laravel --doc --features sqlite
+    RUST_MIN_STACK=16777216 cargo test -p matchalatte-laravel --all-targets --features sqlite
+    RUST_MIN_STACK=16777216 cargo test -p matchalatte-laravel --doc --features sqlite
 
 # Run the playground smoke tests.
 test-playground:
@@ -12,22 +12,22 @@ test-playground:
 # Run the same suite against PostgreSQL.
 test-pg:
     docker compose up -d --wait postgres
-    TEST_DATABASE_URL=postgres://postgres:password@127.0.0.1:5433/package_test cargo test -p matchalatte-laravel --all-targets --features postgres
+    RUST_MIN_STACK=16777216 TEST_DATABASE_URL=postgres://postgres:password@127.0.0.1:5433/package_test cargo test -p matchalatte-laravel --all-targets --features postgres
 
 # Run the same suite against MySQL.
 test-mysql:
     docker compose up -d --wait mysql
-    TEST_DATABASE_URL=mysql://root:password@127.0.0.1:3307/package_test cargo test -p matchalatte-laravel --all-targets --features mysql
+    RUST_MIN_STACK=16777216 TEST_DATABASE_URL=mysql://root:password@127.0.0.1:3307/package_test cargo test -p matchalatte-laravel --all-targets --features mysql
 
 lint:
     cargo fmt --all -- --check
-    cargo clippy --workspace --all-targets -- -D warnings
+    cargo clippy --workspace --all-targets --all-features -- -D warnings
 
 fmt:
     cargo fmt --all
 
 docs:
-    RUSTDOCFLAGS="-D warnings" cargo doc --no-deps -p matchalatte-laravel --features sqlite
+    RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features
 
 package:
     cargo package -p matchalatte-laravel --list
