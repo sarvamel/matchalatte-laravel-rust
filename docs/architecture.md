@@ -150,7 +150,12 @@ src/engine/
 │       ├── ledger.rs
 │       ├── open.rs
 │       └── view.rs
-├── orders.rs        the order surface
+├── orders/          the order surface, by concern
+│   ├── mod.rs
+│   ├── draft.rs
+│   ├── lifecycle.rs
+│   ├── lookup.rs
+│   └── payment.rs
 ├── outlets.rs
 ├── procurement.rs
 └── reports.rs       read models and snapshots
