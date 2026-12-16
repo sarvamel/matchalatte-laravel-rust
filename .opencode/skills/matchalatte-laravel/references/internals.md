@@ -1,6 +1,6 @@
 # Internals
 
-Implementation map for `matchalatte-laravel` 0.1.0 (`612e14a`). The full contract
+Implementation map for `matchalatte-laravel` 0.2.8 (`de42b1e`). The full contract
 tree and placement rules live in [docs/architecture.md](../../../../docs/architecture.md).
 
 ## Module map
@@ -73,7 +73,7 @@ the same key returns the stored run and findings without recomputation.
 Returns the stored run for a repeated key, rejects a second run for the same
 outlet, creates the outlet and first register through the outlet package, then
 records the run in one transaction. The catalog and recipe seeding the plan
-mentions is not part of the 0.1.0 input.
+mentions is not part of the 0.2.8 input.
 
 ### snapshot
 

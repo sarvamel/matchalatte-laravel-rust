@@ -42,8 +42,6 @@ workspace = true
 laravel-rust = { version = "0.3.0", default-features = false, features = ["database"] }
 serde = { version = "1", features = ["derive"] }
 thiserror = "2"
-dukupalembang-laravel = "0.1.8"
-sawomatang-laravel = "0.1.8"
 salakbali-laravel = "0.1.8"
 nanasmadu-laravel = "0.1.8"
 pisangambon-laravel = "0.1.8"

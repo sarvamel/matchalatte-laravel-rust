@@ -1,6 +1,7 @@
 //! A reconciliation run as the contract presents it.
 
 use crate::structs::enums::ReconciliationStatus;
+use crate::structs::ids::ReconciliationId;
 
 use super::reconciliation_finding_view::ReconciliationFindingView;
 
@@ -8,7 +9,7 @@ use super::reconciliation_finding_view::ReconciliationFindingView;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ReconciliationView {
     /// The run identifier.
-    pub id: i64,
+    pub id: ReconciliationId,
     /// The stable run key.
     pub key: String,
     /// The outlet the run covers.

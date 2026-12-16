@@ -1,12 +1,13 @@
 //! A written report snapshot.
 
 use crate::structs::enums::ReportKind;
+use crate::structs::ids::ReportSnapshotId;
 
 /// A written report snapshot.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ReportSnapshotView {
     /// The snapshot identifier.
-    pub id: i64,
+    pub id: ReportSnapshotId,
     /// The stable snapshot key.
     pub key: String,
     /// The report name.

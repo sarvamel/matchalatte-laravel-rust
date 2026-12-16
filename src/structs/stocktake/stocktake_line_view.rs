@@ -1,12 +1,12 @@
 //! One counted item as the contract presents it.
 
-use crate::structs::ids::ItemId;
+use crate::structs::ids::{ItemId, StocktakeLineId};
 
 /// One counted item as the contract presents it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct StocktakeLineView {
     /// The line identifier.
-    pub id: i64,
+    pub id: StocktakeLineId,
     /// The counted catalogue item.
     pub item_id: ItemId,
     /// The quantity the ledger reported when the session opened.

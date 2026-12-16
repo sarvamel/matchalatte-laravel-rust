@@ -11,6 +11,7 @@ use crate::engine::convert::db_error;
 use crate::structs::{CafeError, CafeResult};
 
 mod close_day;
+mod day_totals;
 mod onboard;
 mod reconcile;
 mod stocktake;

@@ -9,8 +9,9 @@ this page turns those phases into the remaining work for this crate.
 Phase 6 (composition and public contract) is implemented: provider registration,
 the `Cafe` facade with sub-services, the composed `sell` flow, and the
 operational domain (onboarding, day close, stocktake, reconciliation, report
-snapshots) all exist and are covered by integration tests. What remains is
-contract hardening, documentation, and the Phase 7 gates before a first publish.
+snapshots) all exist and are covered by integration tests. The crate was
+published at 0.2.8 on 2026-12-15; contract hardening and the Phase 7 gates
+continue after publishing.
 
 ## Phase 6 completion
 
@@ -47,10 +48,11 @@ contract hardening, documentation, and the Phase 7 gates before a first publish.
 ## Publishing
 
 Publish order is topological (PLAN section 15.2) with `matchalatte-laravel`
-last. Prerequisites: every lower crate available on crates.io, `cargo publish
---dry-run` green, README/LICENSE/CHANGELOG present, and no path dependencies in
-the published manifest. Publishing, tagging, and GitHub releases wait for
-explicit operator approval (AGENTS.md section 6).
+last; the 0.2.8 publish followed this order. Prerequisites for every release:
+every lower crate available on crates.io, `cargo publish --dry-run` green,
+README/LICENSE/CHANGELOG present, and no path dependencies in the published
+manifest. Publishing, tagging, and GitHub releases wait for explicit operator
+approval (AGENTS.md section 6).
 
 ## After publishing
 
@@ -64,13 +66,13 @@ are not taken in this repository.
 | # | Question | Status |
 | --- | --- | --- |
 | 1 | Plan section 12.5 names `open_orders`, `sales_daily`, and `low_stock`; are they wanted additions or stale text? | Open; current API in section 7.11 is authoritative until decided |
-| 2 | Loyalty earning through the cashier is `points_per_100_minor: 0`; add a config key? | Open; documented boundary at 0.1.0 |
-| 3 | Config fields `currency`, tax, service charge, and rounding are stored but not applied to the cashier | Documented boundary at 0.1.0 |
-| 4 | `onboard_outlet` seeds no catalogue or recipes | Documented boundary at 0.1.0 |
+| 2 | Loyalty earning through the cashier is `points_per_100_minor: 0`; add a config key? | Open; documented boundary in the current contract |
+| 3 | Config fields `currency`, tax, service charge, and rounding are stored but not applied to the cashier | Documented boundary in the current contract |
+| 4 | `onboard_outlet` seeds no catalogue or recipes | Documented boundary in the current contract |
 | 5 | `sell` is not atomic or idempotent as a whole | Documented; manual steps with payment keys are the retry-safe path |
 | 6 | One open stocktake per outlet is query-checked, not unique-indexed | Open; concurrency probe in Phase 7 |
 | 7 | Reconciliation and snapshot periods are labels; reads use `shift_ids` | Documented per PLAN section 7.11 |
 | 8 | The crate defines no events of its own | Decided in `docs/architecture.md`; PLAN text to be aligned |
 | 9 | No `open_shift` surface on `Cafe` | Done: `open_shift`, contacts, catalogue writes, purchase order creation, and recipe creation are on the `Cafe` surface; the end-to-end chain test drives everything through `matchalatte` |
-| 11 | Consumer must not import lower packages for any operation | Principle recorded in `PLAN.md` section 1; gaps are being closed on the `Cafe` surface |
-| 10 | First publish timing | Waits for Phase 7 gates and operator approval |
+| 10 | First publish timing | Done: published at 0.2.8 on 2026-12-15; future releases wait for operator approval |
+| 11 | Consumer must not import lower packages for any operation | Done for consumer operations: the full `Cafe` surface needs only `matchalatte` types (row 9) |

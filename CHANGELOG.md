@@ -4,13 +4,19 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+No changes recorded yet.
+
 ## 0.2.8 - 2026-12-15
 
 ### Changed
 
 - Bump crate and internal dependency versions for release consistency.
+- Correct the README version, registry status, install path, dependency versions, and
+  `Timestamp` exception, and remove the stale development-direction link.
 
-## Unreleased
+## 0.2.0 - 2026-12-15
 
 ### Added
 
@@ -32,8 +38,6 @@ All notable changes to this project are documented here. The format follows
   file, and a surface with several tasks becomes a directory named after it.
 - Record the realised contract and engine trees in `docs/architecture.md`.
 - Remove package-count wording from the README and package documentation.
-- Correct the README version, registry status, install path, dependency versions, and
-  `Timestamp` exception, and remove the stale development-direction link.
 
 ## 0.1.0 - 2026-12-11
 

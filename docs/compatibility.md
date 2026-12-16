@@ -12,7 +12,7 @@ The crate is published on crates.io at `0.2.8` (tag `v0.2.8`, 2026-12-15).
 | MSRV / edition | Rust 1.99 / 2024 | `Cargo.toml:4-5` |
 | Framework dep | `laravel-rust` 0.3.0 with feature `database` | `Cargo.toml:41-42` |
 | Workspace deps | `serde 1`, `thiserror 2` (lock: `serde 1.0.230`, `thiserror 2.0.21`) | `Cargo.toml:43-44`, `Cargo.lock` |
-| Domain deps | cafe packages at `0.1.8` from crates.io | `Cargo.toml:45-56` |
+| Domain deps | cafe packages at `0.1.8` from crates.io | `Cargo.toml:45-54` |
 | License | MIT | `Cargo.toml:7`, `LICENSE.md` |
 | Lints | `unsafe_code = "forbid"`, `missing_docs = "warn"`, clippy `dbg_macro`/`todo`/`unimplemented` = `"warn"` | `Cargo.toml:29-36` |
 
@@ -20,24 +20,26 @@ The crate is published on crates.io at `0.2.8` (tag `v0.2.8`, 2026-12-15).
 
 | Feature | Effect | Source |
 | --- | --- | --- |
-| `sqlite` | forwards to `laravel-rust/database-sqlite` | `Cargo.toml:60-63` |
-| `postgres` | forwards to `laravel-rust/database-postgres` | `Cargo.toml:60-63` |
-| `mysql` | forwards to `laravel-rust/database-mysql` | `Cargo.toml:60-63` |
+| `sqlite` | forwards to `laravel-rust/database-sqlite` | `Cargo.toml:58-61` |
+| `postgres` | forwards to `laravel-rust/database-postgres` | `Cargo.toml:58-61` |
+| `mysql` | forwards to `laravel-rust/database-mysql` | `Cargo.toml:58-61` |
 
 No default driver feature. The application selects its driver; the package
 features exist so the crate can build on its own for CI, docs.rs, and
-`cargo publish`. docs.rs metadata uses `sqlite` (`Cargo.toml:65-66`).
+`cargo publish`. docs.rs metadata uses `sqlite` (`Cargo.toml:63-64`).
 
 ## CI coverage
 
 From [`.github/workflows/ci.yml`](../.github/workflows/ci.yml):
 
-- `test`: `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`,
+- `test`: `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --all-features -- -D warnings`,
   `cargo test -p matchalatte-laravel --all-targets --features sqlite`,
   `cargo test -p matchalatte-laravel --doc --features sqlite`,
   `cargo check -p matchalatte-laravel --all-features`,
-  `cargo doc --no-deps -p matchalatte-laravel --features sqlite` with
+  `cargo doc --workspace --no-deps --all-features` with
   `RUSTDOCFLAGS="-D warnings"`, and `cargo publish -p matchalatte-laravel --dry-run --features sqlite`.
+  The workflow sets `RUST_MIN_STACK=16777216` because the chain test overflows the default
+  2 MiB test-thread stack.
 - `postgres`: PostgreSQL 18 service, tests and doctests with `--features postgres`.
 - `mysql`: MySQL 8.4 service, tests and doctests with `--features mysql`.
 - `playground`: smoke test.
@@ -83,5 +85,6 @@ From [`.github/workflows/ci.yml`](../.github/workflows/ci.yml):
 | D-006 | open | The cashier is built with `points_per_100_minor: 0`; loyalty earning is off on this surface. |
 | D-007 | open | Reconciliation and snapshot periods are stored labels; reads use `shift_ids`. |
 | D-008 | decision | No crate-owned events; domain events stay with their owning packages (see `docs/architecture.md`). |
+| D-009 | open | Migration `2027_01_10_000900_matchalatte_create_operational_tables` creates six operational tables in one migration. On MySQL, DDL commits implicitly, so a failure partway through can leave a partial schema. The migration shipped in 0.2.8 and is not edited (forward-only migrations); splitting it is deferred to a future version decision. |
 
-Source: [`src/lib.rs:25-37`](../src/lib.rs#L25-L37).
+Source: [`src/lib.rs:25-41`](../src/lib.rs#L25-L41).

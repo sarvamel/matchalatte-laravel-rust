@@ -2,7 +2,9 @@
 
 use crate::engine::convert::db_error;
 use crate::models::{Stocktake, StocktakeLine};
-use crate::structs::{CafeResult, ItemId, StocktakeLineView, StocktakeStatus, StocktakeView};
+use crate::structs::{
+    CafeResult, ItemId, StocktakeId, StocktakeLineId, StocktakeLineView, StocktakeStatus, StocktakeView,
+};
 
 pub(super) async fn stocktake_lines(stocktake_id: i64) -> CafeResult<Vec<StocktakeLine>> {
     StocktakeLine::query()
@@ -15,14 +17,14 @@ pub(super) async fn stocktake_lines(stocktake_id: i64) -> CafeResult<Vec<Stockta
 
 pub(super) fn stocktake_view(session: &Stocktake, lines: Vec<StocktakeLine>) -> StocktakeView {
     StocktakeView {
-        id: session.id,
+        id: StocktakeId::new(session.id),
         key: session.key.clone(),
         outlet_key: session.outlet_key.clone(),
         status: stocktake_status(&session.status),
         lines: lines
             .into_iter()
             .map(|line| StocktakeLineView {
-                id: line.id,
+                id: StocktakeLineId::new(line.id),
                 item_id: ItemId::new(line.item_id),
                 expected_quantity: line.expected_quantity,
                 counted_quantity: line.counted_quantity,

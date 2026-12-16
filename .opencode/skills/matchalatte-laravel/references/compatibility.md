@@ -1,18 +1,18 @@
 # Compatibility
 
-Reference summary for `matchalatte-laravel` 0.1.0 (`612e14a`). The full detail lives in
+Reference summary for `matchalatte-laravel` 0.2.8 (`de42b1e`). The full detail lives in
 [docs/compatibility.md](../../../../docs/compatibility.md).
 
 ## Versions
 
 | Item | Value |
 | --- | --- |
-| Package/library | `matchalatte-laravel` 0.1.0 / `matchalatte_laravel` |
+| Package/library | `matchalatte-laravel` 0.2.8 / `matchalatte_laravel` |
 | MSRV / edition | Rust 1.99 / 2024 |
 | Framework dep | `laravel-rust` 0.3.0 (feature `database`) |
-| Domain deps | cafe packages at `0.1.0` from crates.io |
+| Domain deps | cafe packages at `0.1.8` from crates.io |
 | License | MIT |
-| Published | no, not yet on crates.io; use a path dependency |
+| Published | yes, on crates.io; install the registry version |
 
 ## Features and drivers
 
@@ -32,7 +32,7 @@ test; MSRV 1.99 check; package file list.
 
 ## Known boundaries
 
-- D-001: not published to crates.io yet.
+- D-001: resolved; the crate is published to crates.io at 0.2.8.
 - D-002: `sell` is a composition, not one transaction, and not idempotent as a whole.
 - D-003: fixed in this pass (`open_shift` added to the contract).
 - D-004: one open stocktake per outlet is query-checked, not unique-indexed.
@@ -40,3 +40,4 @@ test; MSRV 1.99 check; package file list.
 - D-006: cashier loyalty earning is `points_per_100_minor: 0`.
 - D-007: reconciliation and snapshot periods are labels; reads use `shift_ids`.
 - D-008: no crate-owned events by decision.
+- D-009: migration `...000900...` creates six operational tables in one migration; on MySQL a partway failure can leave a partial schema. The shipped migration is not edited (forward-only); splitting is deferred.

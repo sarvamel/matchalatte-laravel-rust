@@ -7,7 +7,8 @@ use crate::engine::convert::db_error;
 use crate::engine::orders::Orders;
 use crate::models::ReportSnapshot;
 use crate::structs::{
-    CafeError, CafeResult, NewReportSnapshot, OrderStatus, ReportKind, ReportSnapshotView, SalesSummaryView,
+    CafeError, CafeResult, NewReportSnapshot, OrderStatus, ReportKind, ReportSnapshotId, ReportSnapshotView,
+    SalesSummaryView,
 };
 
 /// Cross-domain read models at the contract boundary.
@@ -53,7 +54,7 @@ impl Reports {
             .await
             .map_err(db_error)?
         {
-            return Ok(snapshot_view(&existing));
+            return snapshot_view(&existing);
         }
 
         let mut summary = SalesSummaryView::default();
@@ -99,29 +100,36 @@ impl Reports {
         })
         .await;
 
-        outcome.map(|row| snapshot_view(&row)).map_err(|error| {
+        let row = outcome.map_err(|error| {
             error
                 .downcast_ref::<CafeError>()
                 .cloned()
                 .unwrap_or_else(|| db_error(error))
-        })
+        })?;
+
+        snapshot_view(&row)
     }
 }
 
-fn snapshot_view(row: &ReportSnapshot) -> ReportSnapshotView {
-    ReportSnapshotView {
-        id: row.id,
+fn snapshot_view(row: &ReportSnapshot) -> CafeResult<ReportSnapshotView> {
+    Ok(ReportSnapshotView {
+        id: ReportSnapshotId::new(row.id),
         key: row.key.clone(),
-        report: report_kind(&row.report),
+        report: report_kind(&row.report)?,
         outlet_key: row.outlet_key.clone(),
         order_count: row.order_count,
         grand_total: row.grand_total,
         paid_total: row.paid_total,
         change_total: row.change_total,
         created_at: row.created_at.to_string(),
-    }
+    })
 }
 
-fn report_kind(_value: &str) -> ReportKind {
-    ReportKind::Sales
+fn report_kind(value: &str) -> CafeResult<ReportKind> {
+    match value {
+        "sales" => Ok(ReportKind::Sales),
+        other => Err(CafeError::Rejected {
+            message: format!("unknown report kind `{other}`"),
+        }),
+    }
 }

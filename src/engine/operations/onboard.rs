@@ -9,7 +9,7 @@ use jeruknipis_laravel::{NewOutlet, NewRegister, Outlets as OutletService};
 use super::{Operations, resolve};
 use crate::engine::convert::{db_error, outlet_error};
 use crate::models::OnboardingRun;
-use crate::structs::{CafeError, CafeResult, NewOnboarding, OnboardingStatus, OnboardingView};
+use crate::structs::{CafeError, CafeResult, NewOnboarding, OnboardingRunId, OnboardingStatus, OnboardingView};
 
 impl Operations {
     /// Creates an outlet and its first register, then records the run.
@@ -86,7 +86,7 @@ impl Operations {
 
 fn onboarding_view(row: &OnboardingRun) -> CafeResult<OnboardingView> {
     Ok(OnboardingView {
-        id: row.id,
+        id: OnboardingRunId::new(row.id),
         key: row.key.clone(),
         outlet_key: row.outlet_key.clone(),
         outlet_id: row

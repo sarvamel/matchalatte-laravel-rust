@@ -35,8 +35,9 @@ pub use enums::{
 pub use error::CafeResult;
 pub use expired_points_view::ExpiredPointsView;
 pub use ids::{
-    BatchId, ContactId, ItemId, LineId, MemberId, ModifierId, OrderId, OutletId, PaymentId, PriceId, ProductId,
-    PurchaseOrderId, PurchaseOrderLineId, RecipeId, RefundId, RegisterId, ShiftId, VariantId,
+    BatchId, ContactId, DayCloseId, ItemId, LineId, MemberId, ModifierId, OnboardingRunId, OrderId, OutletId,
+    PaymentId, PriceId, ProductId, PurchaseOrderId, PurchaseOrderLineId, RecipeId, ReconciliationId, RefundId,
+    RegisterId, ReportSnapshotId, ShiftId, StocktakeId, StocktakeLineId, VariantId,
 };
 pub use item_view::ItemView;
 pub use kitchen::{BatchMovementView, BatchView, NewBatch, NewRecipe, NewRecipeLine, RecipeView};

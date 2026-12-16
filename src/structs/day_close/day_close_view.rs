@@ -1,10 +1,12 @@
 //! One closed business day.
 
+use crate::structs::ids::DayCloseId;
+
 /// One closed business day.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DayCloseView {
     /// The close identifier.
-    pub id: i64,
+    pub id: DayCloseId,
     /// The stable close key.
     pub key: String,
     /// The outlet the day belongs to.

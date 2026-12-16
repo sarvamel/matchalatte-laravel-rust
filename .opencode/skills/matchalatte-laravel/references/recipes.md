@@ -1,12 +1,12 @@
 # Recipes
 
-Concrete tasks for `matchalatte-laravel` 0.1.0.
+Concrete tasks for `matchalatte-laravel` 0.2.8.
 
 ## 1. Install and register
 
 ```toml
 [dependencies]
-matchalatte-laravel = { path = "../matchalatte-laravel-rust", features = ["sqlite"] }
+matchalatte-laravel = { version = "0.2.8", features = ["sqlite"] }
 laravel-rust = { version = "0.3.0", features = ["database-sqlite"] }
 ```
 
@@ -21,7 +21,7 @@ let _app = Application::configure()
     .create();
 ```
 
-Run `laravel migrate`. The crate is not published at 0.1.0, hence the path dependency.
+Run `laravel migrate`.
 
 ## 2. Onboard the first outlet
 
@@ -130,7 +130,7 @@ finish a batch that is already in progress.
 let summary = cafe.outlets().close_shift(shift_id, counted_cash).await?;
 ```
 
-There is no open-shift call on `Cafe` at 0.1.0; shifts are opened through the outlet
+There is no open-shift call on `Cafe`; shifts are opened through the outlet
 package. Closing a closed shift returns `CafeError::Conflict`.
 
 ## 9. Close the day, stocktake, reconcile

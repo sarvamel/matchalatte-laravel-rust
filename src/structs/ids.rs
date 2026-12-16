@@ -105,3 +105,27 @@ id_type!(
     /// A purchase order line identifier.
     PurchaseOrderLineId
 );
+id_type!(
+    /// A day close identifier.
+    DayCloseId
+);
+id_type!(
+    /// A stocktake session identifier.
+    StocktakeId
+);
+id_type!(
+    /// A stocktake line identifier.
+    StocktakeLineId
+);
+id_type!(
+    /// A reconciliation run identifier.
+    ReconciliationId
+);
+id_type!(
+    /// A report snapshot identifier.
+    ReportSnapshotId
+);
+id_type!(
+    /// An onboarding run identifier.
+    OnboardingRunId
+);

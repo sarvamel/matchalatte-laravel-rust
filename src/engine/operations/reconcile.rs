@@ -10,7 +10,8 @@ use super::{Operations, resolve};
 use crate::engine::convert::{catalog_error, db_error, ledger_error, order_error};
 use crate::models::{Reconciliation, ReconciliationFinding};
 use crate::structs::{
-    CafeResult, NewReconciliation, ReconciliationFindingView, ReconciliationStatus, ReconciliationView,
+    CafeResult, NewReconciliation, ReconciliationFindingView, ReconciliationId, ReconciliationStatus,
+    ReconciliationView,
 };
 
 impl Operations {
@@ -148,7 +149,7 @@ async fn collect_findings(
 
 fn reconciliation_view(row: &Reconciliation, findings: Vec<ReconciliationFindingView>) -> ReconciliationView {
     ReconciliationView {
-        id: row.id,
+        id: ReconciliationId::new(row.id),
         key: row.key.clone(),
         outlet_key: row.outlet_key.clone(),
         status: status_from(&row.status),

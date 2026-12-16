@@ -2,7 +2,7 @@
 
 ## Scope boundary
 
-- In scope: `matchalatte-laravel` 0.1.0 (`/root/project/matchalatte-laravel-rust`) source,
+- In scope: `matchalatte-laravel` 0.2.8 (`/root/project/matchalatte-laravel-rust`) source,
   tests, migrations, Cargo/lock, CI, PLAN, README/docs, and the skill at
   `.opencode/skills/matchalatte-laravel/`.
 - In this pass: strengthened `PLAN.md` positioning, added `docs/specification.md` and
@@ -51,7 +51,7 @@
 | Claim | Anchor |
 | --- | --- |
 | Package/lib/MSRV | `Cargo.toml:1-5`, `Cargo.toml:22-24` |
-| Domain deps at 0.1.0 from crates.io | `Cargo.toml:45-56` |
+| Domain deps at 0.1.8 from crates.io | `Cargo.toml:45-54` |
 | Public exports | `src/lib.rs:25-37` |
 | Provider order in `register` | `src/provider.rs` |
 | Sell composition and derived keys | `src/engine/cafe.rs` |
@@ -66,7 +66,7 @@
 
 | ID | Status | Detail |
 | --- | --- | --- |
-| D-001 | open | Not published to crates.io; installation uses a path dependency. |
+| D-001 | resolved | Published to crates.io at 0.2.8; installation uses the registry version. |
 | D-002 | open | `sell` is a composition, not one transaction, and is not idempotent as a whole. |
 | D-003 | fixed in this pass | `Cafe` had no open-shift surface; `Outlets::open_shift` added. |
 | D-004 | open | One open stocktake per outlet is query-checked, not unique-indexed. |
@@ -108,7 +108,7 @@ Run from `/root/project/matchalatte-laravel-rust` on 2026-12-15.
 
 ## Delivery report
 
-Target: `matchalatte-laravel` 0.1.0 (`612e14a`), Rust 1.99, edition 2024, analyzed 2026-12-15.
+Target: `matchalatte-laravel` 0.2.8 (`de42b1e`), Rust 1.99, edition 2024, analyzed 2026-12-16.
 Docs: `README.md`, `docs/{specification,development-direction,introduction,installation,usage,architecture,errors,compatibility}.md`.
 Skill: `.opencode/skills/matchalatte-laravel/` (SKILL.md + api, recipes, errors-and-pitfalls,
 internals, compatibility, evidence).
