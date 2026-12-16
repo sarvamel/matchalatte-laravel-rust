@@ -1,48 +1,17 @@
-//! The reporting surface: read models and immutable snapshots.
+//! Immutable report snapshots written from shift totals.
 
 use laravel::db::{self, Transaction};
 use laravel::model::create;
 
+use super::Reports;
 use crate::engine::convert::db_error;
-use crate::engine::orders::Orders;
 use crate::models::ReportSnapshot;
 use crate::structs::{
     CafeError, CafeResult, NewReportSnapshot, OrderStatus, ReportKind, ReportSnapshotId, ReportSnapshotView,
     SalesSummaryView,
 };
 
-/// Cross-domain read models at the contract boundary.
-#[derive(Clone, Debug)]
-pub struct Reports {
-    orders: Orders,
-}
-
 impl Reports {
-    pub(crate) fn new(orders: Orders) -> Self {
-        Self { orders }
-    }
-
-    /// Aggregates the money totals of several orders.
-    ///
-    /// Missing orders are skipped so a report can tolerate a caller that passes
-    /// a stale identifier.
-    pub async fn sales_summary(&self, orders: &[crate::structs::OrderId]) -> CafeResult<SalesSummaryView> {
-        let mut summary = SalesSummaryView::default();
-
-        for order_id in orders {
-            let Some(order) = self.orders.find(*order_id).await? else {
-                continue;
-            };
-
-            summary.order_count += 1;
-            summary.grand_total += order.grand_total;
-            summary.paid_total += order.paid_total;
-            summary.change_total += order.change_total;
-        }
-
-        Ok(summary)
-    }
-
     /// Writes an immutable snapshot of the sales totals for a period.
     ///
     /// The totals come from the orders the shifts own. Writing the same key

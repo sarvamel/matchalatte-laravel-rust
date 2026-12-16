@@ -115,7 +115,9 @@ src/structs/
 ```text
 src/engine/
 ├── mod.rs
-├── cafe.rs          facade, area services, composed sale
+├── cafe/            facade, area services, composed sale
+│   ├── mod.rs
+│   └── sell.rs
 ├── catalog.rs
 ├── contacts.rs
 ├── convert/         boundary conversions, one package per file
@@ -136,7 +138,10 @@ src/engine/
 │   │   ├── outlet.rs
 │   │   ├── procurement.rs
 │   │   └── recipes.rs
-├── kitchen.rs
+├── kitchen/         recipes and batches, by concern
+│   ├── mod.rs
+│   ├── batch.rs
+│   └── recipe.rs
 ├── loyalty.rs
 ├── operations/      cross-domain tasks by task
 │   ├── mod.rs
@@ -150,10 +155,21 @@ src/engine/
 │       ├── ledger.rs
 │       ├── open.rs
 │       └── view.rs
-├── orders.rs        the order surface
+├── orders/          the order surface, by concern
+│   ├── mod.rs
+│   ├── draft.rs
+│   ├── lifecycle.rs
+│   ├── lookup.rs
+│   └── payment.rs
 ├── outlets.rs
-├── procurement.rs
-└── reports.rs       read models and snapshots
+├── procurement/     purchase orders and receiving, by concern
+│   ├── mod.rs
+│   ├── draft.rs
+│   └── receiving.rs
+└── reports/         read models and snapshots, by concern
+    ├── mod.rs
+    ├── snapshot.rs
+    └── summary.rs
 ```
 
 ## Decision: events after commit

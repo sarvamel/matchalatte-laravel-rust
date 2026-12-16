@@ -29,18 +29,18 @@
 | Area | Covered | Evidence |
 | --- | --- | --- |
 | Public contract/structs | Yes | `src/structs/**`, `src/lib.rs` |
-| Facade and sell composition | Yes | `src/engine/cafe.rs` sell flow and derived keys |
-| Orders surface | Yes | `src/engine/orders.rs` delegating to the cashier |
+| Facade and sell composition | Yes | `src/engine/cafe/sell.rs` sell flow and derived keys |
+| Orders surface | Yes | `src/engine/orders/` delegating to the cashier |
 | Catalogue writes | Yes | `src/engine/catalog.rs` create item/product/variant/price |
 | Contacts | Yes | `src/engine/contacts.rs`, classifier in `src/engine/convert/errors/contacts.rs` |
 | Outlets open/close shift | Yes | `src/engine/outlets.rs` |
-| Procurement PO create/order/receive | Yes | `src/engine/procurement.rs` |
-| Kitchen recipes and batches | Yes | `src/engine/kitchen.rs`, `src/engine/convert/kitchen.rs` |
+| Procurement PO create/order/receive | Yes | `src/engine/procurement/` |
+| Kitchen recipes and batches | Yes | `src/engine/kitchen/`, `src/engine/convert/kitchen.rs` |
 | Loyalty expiry | Yes | `src/engine/loyalty.rs` |
 | Operations (onboard, day close, stocktake, reconcile) | Yes | `src/engine/operations/**` |
-| Reports | Yes | `src/engine/reports.rs` |
+| Reports | Yes | `src/engine/reports/` |
 | Errors and mapping | Yes | `src/structs/enums/cafe_error.rs`, `src/engine/convert/errors/*.rs` |
-| Config | Yes | `src/config.rs`, `Cafe::with_config` in `src/engine/cafe.rs` |
+| Config | Yes | `src/config.rs`, `Cafe::with_config` in `src/engine/cafe/mod.rs` |
 | Models/migrations | Yes | `src/models/*.rs`, `database/migrations/*.rs` |
 | Tests | Yes | `tests/cafe.rs` (9), `tests/operations.rs` (11), `tests/chain.rs` (1), `tests/template.rs` (1) |
 | Probes | Yes (local sqlite/fmt/clippy/doc) | probe log |
@@ -54,7 +54,7 @@
 | Domain deps at 0.1.8 from crates.io | `Cargo.toml:45-54` |
 | Public exports | `src/lib.rs:25-37` |
 | Provider order in `register` | `src/provider.rs` |
-| Sell composition and derived keys | `src/engine/cafe.rs` |
+| Sell composition and derived keys | `src/engine/cafe/sell.rs` |
 | Error mapping per owner | `src/engine/convert/errors/*.rs` |
 | Day-close cash rule | `src/engine/operations/close_day.rs` |
 | Stocktake variance posting | `src/engine/operations/stocktake/close.rs` |
