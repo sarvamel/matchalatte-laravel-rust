@@ -1,8 +1,5 @@
 //! The `Cafe` facade: sub-services per area plus composed cross-domain sales.
 
-use laravel::config::Section;
-use laravel::container::singleton;
-
 use lecibangkok_laravel::{Cashier, CashierConfig, ReservationMode};
 
 use crate::config::MatchalatteConfig;
@@ -153,13 +150,5 @@ impl Cafe {
             payments: vec![payment],
             fulfillment,
         })
-    }
-}
-
-#[singleton]
-async fn cafe(config: Section<MatchalatteConfig>) -> laravel::Result<Cafe> {
-    match Cafe::with_config((*config).clone()) {
-        Ok(cafe) => Ok(cafe),
-        Err(error) => Err(laravel::Error::msg(error.to_string())),
     }
 }

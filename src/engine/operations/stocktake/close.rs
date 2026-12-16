@@ -11,22 +11,22 @@ use super::view::{stocktake_lines, stocktake_view};
 use crate::engine::convert::db_error;
 use crate::engine::operations::{Operations, resolve};
 use crate::models::Stocktake;
-use crate::structs::{CafeError, CafeResult, ItemId, StocktakeView};
+use crate::structs::{CafeError, CafeResult, ItemId, StocktakeId, StocktakeView};
 
 impl Operations {
     /// Closes a stocktake session and posts every variance through the ledger.
     ///
     /// Closing an already closed session returns it unchanged, so a retried
     /// close does not post the variance twice.
-    pub async fn close_stocktake(&self, stocktake_id: i64, idempotency_key: &str) -> CafeResult<StocktakeView> {
+    pub async fn close_stocktake(&self, stocktake_id: StocktakeId, idempotency_key: &str) -> CafeResult<StocktakeView> {
         let session = Stocktake::query()
-            .filter(Stocktake::id.eq(stocktake_id))
+            .filter(Stocktake::id.eq(stocktake_id.get()))
             .first()
             .await
             .map_err(db_error)?
             .ok_or(CafeError::NotFound {
                 entity: "stocktake",
-                id: stocktake_id,
+                id: stocktake_id.get(),
             })?;
 
         let lines = stocktake_lines(session.id).await?;
@@ -76,13 +76,13 @@ impl Operations {
         resolve(outcome)?;
 
         let session = Stocktake::query()
-            .filter(Stocktake::id.eq(stocktake_id))
+            .filter(Stocktake::id.eq(stocktake_id.get()))
             .first()
             .await
             .map_err(db_error)?
             .ok_or(CafeError::NotFound {
                 entity: "stocktake",
-                id: stocktake_id,
+                id: stocktake_id.get(),
             })?;
 
         Ok(stocktake_view(&session, lines))

@@ -1,6 +1,9 @@
-use laravel::config::{Config, Env};
-use laravel::container::Registrar;
+use laravel::config::{Config, Env, Section};
+use laravel::container::{Registrar, singleton};
 use laravel::foundation::{Providers, ServiceProvider};
+
+use crate::config::MatchalatteConfig;
+use crate::engine::Cafe;
 
 use jambubiji_laravel::JambubijiServiceProvider;
 use jeruknipis_laravel::JeruknipisServiceProvider;
@@ -45,5 +48,13 @@ impl ServiceProvider for MatchalatteServiceProvider {
 
     fn config(&self, config: &mut Config, env: &Env) {
         config.discover(env!("CARGO_CRATE_NAME"), env);
+    }
+}
+
+#[singleton]
+async fn cafe(config: Section<MatchalatteConfig>) -> laravel::Result<Cafe> {
+    match Cafe::with_config((*config).clone()) {
+        Ok(cafe) => Ok(cafe),
+        Err(error) => Err(laravel::Error::msg(error.to_string())),
     }
 }

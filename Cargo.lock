@@ -2451,7 +2451,6 @@ dependencies = [
 name = "matchalatte-laravel"
 version = "0.2.8"
 dependencies = [
- "dukupalembang-laravel",
  "jambubiji-laravel",
  "jeruknipis-laravel",
  "laravel-rust",
@@ -2462,7 +2461,6 @@ dependencies = [
  "nanasmuda-laravel",
  "pisangambon-laravel",
  "salakbali-laravel",
- "sawomatang-laravel",
  "serde",
  "sirsakratu-laravel",
  "thiserror",

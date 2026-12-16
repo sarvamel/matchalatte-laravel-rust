@@ -1,6 +1,7 @@
 //! A stocktake session as the contract presents it.
 
 use crate::structs::enums::StocktakeStatus;
+use crate::structs::ids::StocktakeId;
 
 use super::stocktake_line_view::StocktakeLineView;
 
@@ -8,7 +9,7 @@ use super::stocktake_line_view::StocktakeLineView;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct StocktakeView {
     /// The session identifier.
-    pub id: i64,
+    pub id: StocktakeId,
     /// The stable session key.
     pub key: String,
     /// The outlet being counted.
