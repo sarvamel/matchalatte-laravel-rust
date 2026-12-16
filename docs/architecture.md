@@ -166,7 +166,10 @@ src/engine/
 │   ├── mod.rs
 │   ├── draft.rs
 │   └── receiving.rs
-└── reports.rs       read models and snapshots
+└── reports/         read models and snapshots, by concern
+    ├── mod.rs
+    ├── snapshot.rs
+    └── summary.rs
 ```
 
 ## Decision: events after commit
