@@ -138,7 +138,10 @@ src/engine/
 │   │   ├── outlet.rs
 │   │   ├── procurement.rs
 │   │   └── recipes.rs
-├── kitchen.rs
+├── kitchen/         recipes and batches, by concern
+│   ├── mod.rs
+│   ├── batch.rs
+│   └── recipe.rs
 ├── loyalty.rs
 ├── operations/      cross-domain tasks by task
 │   ├── mod.rs
