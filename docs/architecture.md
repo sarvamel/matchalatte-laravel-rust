@@ -115,7 +115,9 @@ src/structs/
 ```text
 src/engine/
 ├── mod.rs
-├── cafe.rs          facade, area services, composed sale
+├── cafe/            facade, area services, composed sale
+│   ├── mod.rs
+│   └── sell.rs
 ├── catalog.rs
 ├── contacts.rs
 ├── convert/         boundary conversions, one package per file
