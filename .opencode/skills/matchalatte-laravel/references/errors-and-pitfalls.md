@@ -1,6 +1,6 @@
 # Errors and pitfalls
 
-Reference summary for `matchalatte-laravel` 0.1.0 (`612e14a`). The full matrix lives in
+Reference summary for `matchalatte-laravel` 0.2.8 (`de42b1e`). The full matrix lives in
 [docs/errors.md](../../../../docs/errors.md).
 
 ## Error matrix

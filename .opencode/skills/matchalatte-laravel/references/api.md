@@ -1,12 +1,12 @@
 # API
 
-Public surface of `matchalatte-laravel` 0.1.0 (`612e14a`).
+Public surface of `matchalatte-laravel` 0.2.8 (`de42b1e`).
 
 ## Crate and wiring
 
 | Item | Value | Source |
 | --- | --- | --- |
-| Package | `matchalatte-laravel` 0.1.0 | `Cargo.toml:1-3` |
+| Package | `matchalatte-laravel` 0.2.8 | `Cargo.toml:1-3` |
 | Library | `matchalatte_laravel` | `Cargo.toml:22-24` |
 | Register all providers | `register(&mut Providers)` | `src/provider.rs` |
 | Own provider | `MatchalatteServiceProvider` | `src/provider.rs` |

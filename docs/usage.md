@@ -198,7 +198,7 @@ let expired = cafe.loyalty().expire().await?; // ExpiredPointsView
 
 `loyalty().expire()` expires every point entry whose deadline has passed. The
 cashier is configured with `points_per_100_minor: 0`, so no points are earned
-through this surface at 0.1.0.
+through this surface.
 
 ## Day operations
 

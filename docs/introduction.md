@@ -10,14 +10,14 @@ The contract supports building a complete, functional coffee shop management
 system in a consumer application. The consumer adds HTTP, auth, authorization,
 UI, scheduling, and queues; this crate owns the domain use cases. The full
 positioning, invariants, and known boundaries are in
-[Specification](specification.md), and the remaining work before the first
-publish is in [Development direction](development-direction.md).
+[Specification](specification.md), and the remaining work and release
+direction are in [Development direction](development-direction.md).
 
 ## The model
 
 - `Cafe`: the entry point. It holds the configured cashier and returns one
-  sub-service per area: `orders`, `catalog`, `kitchen`, `procurement`,
-  `outlets`, `loyalty`, `operations`, and `reports`.
+  sub-service per area: `orders`, `catalog`, `contacts`, `kitchen`,
+  `procurement`, `outlets`, `loyalty`, `operations`, and `reports`.
 - `Orders`: a thin contract surface over the cashier that owns order state.
   DTOs belong to this crate; transitions (`pay`, `fulfill`, `refund`) are
   executed by the cashier.

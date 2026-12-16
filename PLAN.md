@@ -432,8 +432,8 @@ GitHub sebagai `sarvamel/<nama>-laravel-rust`. Pengecekan dilakukan 2026-12-11.
         +----+----+                 |
         |         |                 |
   pisangambon  markisaungu         |
-        |                           |
-   manggagedong                    |
+        |         |                 |
+   manggagedong sirsakratu         |
         |                           |
         +-----------+---------------+
                     |
@@ -2290,13 +2290,13 @@ Job dijalankan di setiap repository package:
 | --- | --- |
 | `fmt` | `cargo fmt --all -- --check` |
 | `clippy` | `cargo clippy --workspace --all-targets --all-features -- -D warnings` |
-| `test-sqlite` | `cargo test --workspace --features sqlite` |
-| `test-postgres` | service postgres, `cargo test --workspace --features postgres` |
-| `test-mysql` | service mysql, `cargo test --workspace --features mysql` |
+| `test-sqlite` | `RUST_MIN_STACK=16777216 cargo test --workspace --features sqlite` |
+| `test-postgres` | service postgres, `RUST_MIN_STACK=16777216 cargo test --workspace --features postgres` |
+| `test-mysql` | service mysql, `RUST_MIN_STACK=16777216 cargo test --workspace --features mysql` |
 | `msrv` | `cargo check --workspace --all-features` dengan Rust 1.99 |
 | `docs` | `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features` |
 | `package` | `cargo package` untuk crate package tersebut |
-| `template` | `just test-template` untuk package baru |
+| `template` | Hanya untuk package origin template (`everything-laravel-rust`). Package turunan seperti `matchalatte` tidak membawanya, mengikuti preseden sibling `salakbali` dan `lecibangkok`; template job pernah dihapus dari repo ini pada commit `1d58208` |
 
 Repository komposisi menjalankan job yang sama, dengan path dependency ke direktori
 sibling. Gate DAG dan prefix dijalankan di repository komposisi selama package masih
@@ -2518,8 +2518,10 @@ cafe
 cafe.orders().fulfill(order.id, "matchalatte:order:1:fulfill").await?;
 ```
 
-Untuk alur satu panggilan, `Cafe::sell` melakukan open → line → confirm → pay → fulfill
-dengan key idempotensi yang dibentuk dari ID order:
+Untuk alur satu panggilan, `Cafe::sell` melakukan open → line → confirm → pay → fulfill.
+Key confirm dan fulfill dibentuk dari ID order; pembayaran diteruskan apa adanya
+tanpa key idempotensi sendiri, jadi alur manual diperlukan untuk pembayaran yang
+aman terhadap retry:
 
 ```rust
 use matchalatte_laravel::{Cafe, SaleInput, SaleLine};

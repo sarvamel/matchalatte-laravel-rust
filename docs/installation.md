@@ -1,13 +1,13 @@
 # Installation
 
-The crate is not published to crates.io at 0.1.0. Until the first publish, use
-a path dependency from a sibling checkout.
+The crate is published to crates.io. Install the registry version and select
+one driver feature:
 
 ## In an application
 
 ```toml
 [dependencies]
-matchalatte-laravel = { path = "../matchalatte-laravel-rust", features = ["sqlite"] }
+matchalatte-laravel = { version = "0.2.8", features = ["sqlite"] }
 laravel-rust = { version = "0.3.0", features = ["database-sqlite"] }
 ```
 
@@ -81,7 +81,9 @@ local checkout.
 ## Verify
 
 ```sh
-cargo test -p matchalatte-laravel --all-targets --features sqlite
-cargo test -p matchalatte-laravel --doc --features sqlite
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --all-features -- -D warnings
+RUST_MIN_STACK=16777216 cargo test --workspace --features sqlite
+RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features
 cargo run -p playground -- migrate
 ```

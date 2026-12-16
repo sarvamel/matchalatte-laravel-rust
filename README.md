@@ -58,8 +58,8 @@ authorization, UI, scheduling, and queues. See
 
 - Rust `1.99+` (`Cargo.toml:5`).
 - `laravel-rust` `0.3.0` with the `database` feature (`Cargo.toml:42`).
-- One driver feature: `sqlite`, `postgres`, or `mysql` (`Cargo.toml:60-63`).
-- The cafe domain packages declared at `0.1.8` in `Cargo.toml:45-56`; Cargo
+- One driver feature: `sqlite`, `postgres`, or `mysql` (`Cargo.toml:58-61`).
+- The cafe domain packages declared at `0.1.8` in `Cargo.toml:45-54`; Cargo
   resolves compatible `0.1.x` releases from crates.io.
 - A database; no external network service.
 
@@ -121,6 +121,7 @@ is no giant struct.
 | --- | --- |
 | `orders()` | Open, lines, coupon, confirm, pay, fulfillment, refund, void, totals, lookups. |
 | `catalog()` | Find a catalogue item. |
+| `contacts()` | Create and find contacts. |
 | `kitchen()` | Plan and complete production batches. |
 | `procurement()` | Receive a delivery and post it to the ledger. |
 | `outlets()` | Close a shift and reconcile drawer cash. |
