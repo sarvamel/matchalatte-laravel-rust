@@ -3,10 +3,10 @@
 `matchalatte-laravel` 0.2.8 is the core backend engine for a coffee shop
 with full abstraction. It composes the cafe domain packages into one public
 contract, `Cafe`, so a consumer application can build a complete, functional coffee
-shop management system on top of it. The design authority is `PLAN.md`; this page
-states the shipped contract at 0.2.8. For the next development cycle,
-`MASTER_BUILD_SPECIFICATION.md` is the consolidated specification and
-`PLAN.md` remains the design archive.
+shop management system on top of it. The design authority is
+`MASTER_BUILD_SPECIFICATION.md`, which incorporates the former `PLAN.md`
+design archive in its Appendix C; this page states the shipped contract at
+0.2.8.
 
 ## Position
 
@@ -151,5 +151,5 @@ once per run: a repeated shift ID does not count its orders twice.
 
 A change is done only when the gates in `AGENTS.md` section 5 pass: formatting,
 clippy with all features, tests on SQLite, and rustdoc without warnings.
-Publishing follows the topological order in `PLAN.md` section 15.2, with this
+Publishing follows the topological order in `MASTER_BUILD_SPECIFICATION.md` section 15, with this
 crate last, and waits for explicit operator approval.
