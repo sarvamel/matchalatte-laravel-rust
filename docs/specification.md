@@ -89,8 +89,9 @@ this crate, transitions do not.
 
 `MatchalatteConfig` is read from `MATCHALATTE_*` environment variables
 (`src/config.rs`). `Cafe::with_config` applies `reservation_mode`
-(`none` or `claim`) and `order_hold_minutes` (clamped to `0..=1440` minutes) to
-the cashier, with `points_per_100_minor: 0`. The `currency`, `tax_rate_bps`,
+(`none` or `claim`), `order_hold_minutes` (clamped to `0..=1440` minutes), and
+`points_per_100_minor` to the cashier. Negative points rates are rejected. The
+`currency`, `tax_rate_bps`,
 `service_charge_bps`, and `rounding` fields are stored and returned by
 `config()` but are not applied when the cashier is built at 0.2.8.
 
@@ -102,6 +103,7 @@ the cashier, with `points_per_100_minor: 0`. The `currency`, `tax_rate_bps`,
 | `MATCHALATTE_ROUNDING` | `half_up` | Rounding rule name |
 | `MATCHALATTE_RESERVATION_MODE` | `none` | `none` or `claim`; other values are rejected |
 | `MATCHALATTE_ORDER_HOLD_MINUTES` | `15` | Claim hold length in minutes |
+| `MATCHALATTE_POINTS_PER_100_MINOR` | `0` | Loyalty points per 100 minor units paid; `0` disables earning |
 
 ## Operational domain
 
@@ -136,15 +138,19 @@ once per run: a repeated shift ID does not count its orders twice.
   already opened order remains. `sell` does not attach a payment idempotency
   key by itself; the caller sets `NewPayment::key(..)` or drives the manual
   steps.
-- One open stocktake per outlet is checked with a query, not a unique index.
+- One open stocktake per outlet is enforced by a generated-column unique index;
+  the service check runs first and a lost insert race maps to the same
+  `Conflict`.
 - `onboard_outlet` creates the outlet and first register through their owner,
   then writes the run row; a failure writing the run does not undo either row.
 - `reconcile` and `snapshot` store the period but read orders by `shift_ids`,
   not by a time filter.
-- Loyalty earning through the cashier is configured with
-  `points_per_100_minor: 0` at 0.2.8; `loyalty()` exposes expiry only.
-- This crate defines no event of its own. Domain events come from the owning
-  packages after their writes commit.
+- Loyalty earning is off unless `MATCHALATTE_POINTS_PER_100_MINOR` is set above
+  `0`; `loyalty()` exposes expiry only.
+- Cross-domain tasks dispatch crate events after the write commits: `DayClosed`,
+  `StocktakeClosed`, `ReconciliationCompleted`, `ReportSnapshotWritten`, and
+  `OnboardingCompleted`. Domain events for orders, stock, and shifts come from
+  their owning packages and are not re-emitted.
 - One order carries one currency; there is no exchange-rate conversion.
 
 ## Quality gates and publishing

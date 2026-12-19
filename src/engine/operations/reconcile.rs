@@ -8,6 +8,7 @@ use nanasmadu_laravel::{Catalog, ItemId as CatalogItemId};
 
 use super::{Operations, resolve};
 use crate::engine::convert::{catalog_error, db_error, ledger_error, order_error};
+use crate::events::ReconciliationCompleted;
 use crate::models::{Reconciliation, ReconciliationFinding};
 use crate::structs::{
     CafeResult, NewReconciliation, ReconciliationFindingView, ReconciliationId, ReconciliationStatus,
@@ -72,8 +73,16 @@ impl Operations {
         .await;
 
         let row = resolve(outcome)?;
+        let view = reconciliation_view(&row, findings);
 
-        Ok(reconciliation_view(&row, findings))
+        ReconciliationCompleted {
+            reconciliation: view.clone(),
+        }
+        .dispatch()
+        .await
+        .map_err(db_error)?;
+
+        Ok(view)
     }
 }
 

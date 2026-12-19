@@ -3,11 +3,13 @@
 pub mod common;
 
 use laravel::Application;
+use laravel::event;
 
 use jambubiji_laravel::Ledger;
 use matchalatte_laravel::{
-    Cafe, CafeError, Channel, ItemId, NewDayClose, NewLine, NewOnboarding, NewOrder, NewPayment, NewReconciliation,
-    NewReportSnapshot, NewStocktake, OrderStatus, OutletId, PaymentMethod, ReconciliationStatus, RegisterId, ShiftId,
+    Cafe, CafeError, Channel, DayClosed, ItemId, NewDayClose, NewLine, NewOnboarding, NewOrder, NewPayment,
+    NewReconciliation, NewReportSnapshot, NewStocktake, OnboardingCompleted, OrderStatus, OutletId, PaymentMethod,
+    ReconciliationCompleted, ReconciliationStatus, RegisterId, ReportSnapshotWritten, ShiftId, StocktakeClosed,
     StocktakeStatus,
 };
 
@@ -305,6 +307,137 @@ async fn a_snapshot_reads_a_shift_once_even_when_it_repeats(_app: Application) -
 
     assert_eq!(snapshot.order_count, 1);
     assert_eq!(snapshot.grand_total, 10_000);
+
+    Ok(())
+}
+
+#[laravel::test(app = common::create)]
+async fn day_close_dispatches_day_closed_once(_app: Application) -> laravel::Result<()> {
+    let events = event::fake();
+    let sale = common::sale("outlet-a").await;
+    let (item, _) = common::stocked("latte", 10_000).await;
+    paid_order(&sale, item, 1, 10_000).await;
+
+    let input =
+        NewDayClose::new("close-1", &sale.outlet_key, "2026-12-12", [ShiftId::new(sale.shift_id)]).counted_cash(10_000);
+    cafe().operations().close_day(input.clone()).await?;
+    events.assert_dispatched_times::<DayClosed>(1);
+
+    // An idempotent replay and a rejected duplicate dispatch nothing more.
+    cafe().operations().close_day(input).await?;
+    let duplicate = NewDayClose::new("close-2", &sale.outlet_key, "2026-12-12", [ShiftId::new(sale.shift_id)]);
+    assert!(cafe().operations().close_day(duplicate).await.is_err());
+    events.assert_dispatched_times::<DayClosed>(1);
+
+    Ok(())
+}
+
+#[laravel::test(app = common::create)]
+async fn stocktake_close_dispatches_stocktake_closed_once(_app: Application) -> laravel::Result<()> {
+    let events = event::fake();
+    let sale = common::sale("outlet-a").await;
+    let (item, ledger_key) = common::stocked("latte", 10_000).await;
+    common::stock(&ledger_key, &sale.outlet_key, 10).await;
+
+    let session = cafe()
+        .operations()
+        .open_stocktake(NewStocktake::new("count-1", &sale.outlet_key).count(ItemId::new(item), 7))
+        .await?;
+    events.assert_not_dispatched::<StocktakeClosed>();
+
+    cafe().operations().close_stocktake(session.id, "count-1:close").await?;
+    events.assert_dispatched_times::<StocktakeClosed>(1);
+
+    cafe().operations().close_stocktake(session.id, "count-1:close").await?;
+    events.assert_dispatched_times::<StocktakeClosed>(1);
+
+    Ok(())
+}
+
+#[laravel::test(app = common::create)]
+async fn reconcile_dispatches_reconciliation_completed_once(_app: Application) -> laravel::Result<()> {
+    let events = event::fake();
+    let sale = common::sale("outlet-a").await;
+    let (item, _) = common::stocked("latte", 10_000).await;
+    paid_order(&sale, item, 1, 10_000).await;
+
+    let now: laravel::time::Timestamp = laravel::now().into();
+    let input = NewReconciliation::new("recon-1", &sale.outlet_key, now, now, [ShiftId::new(sale.shift_id)]);
+    cafe().operations().reconcile(input.clone()).await?;
+    events.assert_dispatched_times::<ReconciliationCompleted>(1);
+
+    cafe().operations().reconcile(input).await?;
+    events.assert_dispatched_times::<ReconciliationCompleted>(1);
+
+    Ok(())
+}
+
+#[laravel::test(app = common::create)]
+async fn snapshot_dispatches_report_snapshot_written_once(_app: Application) -> laravel::Result<()> {
+    let events = event::fake();
+    let sale = common::sale("outlet-a").await;
+    let (item, _) = common::stocked("latte", 10_000).await;
+    paid_order(&sale, item, 1, 10_000).await;
+
+    let now: laravel::time::Timestamp = laravel::now().into();
+    let input =
+        NewReportSnapshot::sales("snapshot-1", now, now, [ShiftId::new(sale.shift_id)]).outlet(&sale.outlet_key);
+    cafe().reports().snapshot(input.clone()).await?;
+    events.assert_dispatched_times::<ReportSnapshotWritten>(1);
+
+    cafe().reports().snapshot(input).await?;
+    events.assert_dispatched_times::<ReportSnapshotWritten>(1);
+
+    Ok(())
+}
+
+#[laravel::test(app = common::create)]
+async fn onboard_dispatches_onboarding_completed_once(_app: Application) -> laravel::Result<()> {
+    let events = event::fake();
+
+    let input = NewOnboarding::new("onboard-1", "outlet-b", "Outlet B", "Asia/Jakarta", "IDR", "front");
+    cafe().operations().onboard_outlet(input.clone()).await?;
+    events.assert_dispatched_times::<OnboardingCompleted>(1);
+
+    cafe().operations().onboard_outlet(input).await?;
+    events.assert_dispatched_times::<OnboardingCompleted>(1);
+
+    Ok(())
+}
+
+#[laravel::test(app = common::create)]
+async fn the_database_allows_one_open_stocktake_per_outlet(_app: Application) -> laravel::Result<()> {
+    let sale = common::sale("outlet-a").await;
+    let (item, ledger_key) = common::stocked("latte", 10_000).await;
+    common::stock(&ledger_key, &sale.outlet_key, 10).await;
+
+    let first = cafe()
+        .operations()
+        .open_stocktake(NewStocktake::new("count-1", &sale.outlet_key).count(ItemId::new(item), 10))
+        .await?;
+
+    // A second open under a new key is a conflict while the first is open.
+    let second_input = NewStocktake::new("count-2", &sale.outlet_key).count(ItemId::new(item), 10);
+    let error = cafe().operations().open_stocktake(second_input).await.unwrap_err();
+    assert!(matches!(error, CafeError::Conflict { .. }), "second open: {error:?}");
+
+    // Closing the first session frees the outlet; closed rows coexist.
+    cafe().operations().close_stocktake(first.id, "count-1:close").await?;
+    let third = cafe()
+        .operations()
+        .open_stocktake(NewStocktake::new("count-3", &sale.outlet_key).count(ItemId::new(item), 10))
+        .await?;
+    assert_eq!(third.status, StocktakeStatus::Open);
+
+    // The database itself rejects a second open row, bypassing the service check.
+    let outlet_key = sale.outlet_key.clone();
+    let inserted = laravel::db::query!(
+        "INSERT INTO matchalatte_stocktakes (key, outlet_key, status, opened_at, created_at, updated_at) \
+         VALUES ('count-raw', {outlet_key}, 'open', '2026-01-01 00:00:00', '2026-01-01 00:00:00', '2026-01-01 00:00:00')"
+    )
+    .update()
+    .await;
+    assert!(inserted.is_err(), "raw second open row must fail: {inserted:?}");
 
     Ok(())
 }

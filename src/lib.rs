@@ -18,12 +18,14 @@
 
 mod config;
 mod engine;
+mod events;
 mod models;
 mod provider;
 mod structs;
 
 pub use config::MatchalatteConfig;
 pub use engine::{Cafe, Catalog, Contacts, Kitchen, Loyalty, Operations, Orders, Outlets, Procurement, Reports};
+pub use events::{DayClosed, OnboardingCompleted, ReconciliationCompleted, ReportSnapshotWritten, StocktakeClosed};
 pub use provider::{MatchalatteServiceProvider, register};
 pub use structs::{
     BatchId, BatchMovementView, BatchStatus, BatchView, CafeError, CafeResult, Channel, ContactId, ContactKind,

@@ -45,7 +45,8 @@ impl Cafe {
     ///
     /// `reservation_mode` accepts `none` or `claim`; any other value is
     /// rejected. `order_hold_minutes` is clamped to a day and converted to the
-    /// cashier's hold in seconds.
+    /// cashier's hold in seconds. `points_per_100_minor` must not be negative;
+    /// `0` disables loyalty earning.
     pub fn with_config(config: MatchalatteConfig) -> CafeResult<Self> {
         let reservation_mode = match config.reservation_mode.trim().to_ascii_lowercase().as_str() {
             "none" => ReservationMode::None,
@@ -58,10 +59,17 @@ impl Cafe {
             }
         };
 
+        if config.points_per_100_minor < 0 {
+            return Err(CafeError::InvalidConfig {
+                name: "points_per_100_minor",
+                value: config.points_per_100_minor.to_string(),
+            });
+        }
+
         let cashier = Cashier::with_config(CashierConfig {
             reservation_mode,
             hold_seconds: config.order_hold_minutes.clamp(0, 24 * 60) * 60,
-            points_per_100_minor: 0,
+            points_per_100_minor: config.points_per_100_minor,
         });
 
         Ok(Self { cashier, config })

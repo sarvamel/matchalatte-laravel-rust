@@ -27,12 +27,16 @@ Reference summary for `matchalatte-laravel` 0.2.8 (`de42b1e`). The full matrix l
 - Coupons applied through `Cafe` redeem with the order as redeemer. A per-user
   coupon limit therefore counts orders, not members, on this surface.
 - Config fields `currency`, `tax_rate_bps`, `service_charge_bps`, and `rounding`
-  are stored but not applied to the cashier. Only `reservation_mode` and
-  `order_hold_minutes` take effect, and loyalty earning is `0` (`points_per_100_minor`).
+  are stored but not applied to the cashier. Only `reservation_mode`,
+  `order_hold_minutes`, and `points_per_100_minor` take effect. A negative
+  points rate fails Cafe construction with `InvalidConfig`.
 - `onboard_outlet` writes the outlet and register before the run row. If the run
   write fails, both rows remain and a retry with a new key hits `Conflict`.
-- One open stocktake per outlet is checked with a query, not a unique index.
+- One open stocktake per outlet is enforced by a database unique index; the
+  service check runs first and a lost insert race returns the same `Conflict`.
 - `reconcile` and `snapshot` store the period but read by `shift_ids`. Passing the
   wrong shift list prices the wrong period silently.
-- The crate defines no events. Listen to the owning packages' domain events.
+- The crate dispatches its own events for cross-domain tasks after commit.
+  Listen to those for day close, stocktake close, reconciliation, snapshots,
+  and onboarding; domain events stay with their owning packages.
 - One order carries one currency. Mixed-currency payments fail at the cashier.

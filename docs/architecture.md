@@ -175,12 +175,14 @@ src/engine/
 ## Decision: events after commit
 
 Domain packages dispatch their own events after the write commits (`ItemCreated`,
-`ShiftClosed`, and so on). `matchalatte` owns no table and no transition, so it
-defines no event type and no dispatcher of its own. A consumer that needs a
-notification listens to the domain event it cares about; the entry package only
-maps records into contract views and never re-emits them as cafe events. Adding a
-second event layer here would duplicate the owner's event and give the entry
-package state it does not have.
+`ShiftClosed`, and so on). `matchalatte` dispatches its own events only for the
+cross-domain tasks it owns: `DayClosed`, `StocktakeClosed`,
+`ReconciliationCompleted`, `ReportSnapshotWritten`, and `OnboardingCompleted`
+(`src/events.rs`). Each fires after the operation's transaction commits and
+only when the operation recorded a new row, so an idempotent replay dispatches
+nothing. Payloads are contract views. Domain events for orders, stock, and
+shifts stay with their owning packages and are not re-emitted here; a consumer
+that needs an order or stock notification listens to the owner event.
 
 ## Placement rules
 

@@ -196,9 +196,9 @@ let item = cafe.catalog().find_item(item_id).await?; // Option<ItemView>
 let expired = cafe.loyalty().expire().await?; // ExpiredPointsView
 ```
 
-`loyalty().expire()` expires every point entry whose deadline has passed. The
-cashier is configured with `points_per_100_minor: 0`, so no points are earned
-through this surface.
+`loyalty().expire()` expires every point entry whose deadline has passed.
+Points are earned at full payment when `MATCHALATTE_POINTS_PER_100_MINOR` is
+set to a positive rate; the default `0` earns nothing.
 
 ## Day operations
 

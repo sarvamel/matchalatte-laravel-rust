@@ -6,7 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## Unreleased
 
-No changes recorded yet.
+### Added
+
+- `MATCHALATTE_POINTS_PER_100_MINOR` configuration. `Cafe::with_config` applies
+  the rate to the cashier and rejects negative values with
+  `CafeError::InvalidConfig`. The default remains `0`, so loyalty earning stays
+  off until a rate is set; earning at payment and its reversal on refund follow
+  the cashier owner flow.
+- Crate events `DayClosed`, `StocktakeClosed`, `ReconciliationCompleted`,
+  `ReportSnapshotWritten`, and `OnboardingCompleted`, dispatched after the
+  owning write commits and only when the operation recorded a new row.
+- Database-enforced one open stocktake per outlet (migration
+  `2027_01_10_001100_matchalatte_enforce_one_open_stocktake`); a lost insert
+  race surfaces as `CafeError::Conflict`.
 
 ## 0.2.8 - 2026-12-15
 

@@ -10,6 +10,7 @@ use super::ledger::ledger_key;
 use super::view::{stocktake_lines, stocktake_view};
 use crate::engine::convert::db_error;
 use crate::engine::operations::{Operations, resolve};
+use crate::events::StocktakeClosed;
 use crate::models::Stocktake;
 use crate::structs::{CafeError, CafeResult, ItemId, StocktakeId, StocktakeView};
 
@@ -85,6 +86,15 @@ impl Operations {
                 id: stocktake_id.get(),
             })?;
 
-        Ok(stocktake_view(&session, lines))
+        let view = stocktake_view(&session, lines);
+
+        StocktakeClosed {
+            stocktake: view.clone(),
+        }
+        .dispatch()
+        .await
+        .map_err(db_error)?;
+
+        Ok(view)
     }
 }

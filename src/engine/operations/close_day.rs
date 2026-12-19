@@ -6,6 +6,7 @@ use laravel::time::Timestamp;
 
 use super::{Operations, resolve};
 use crate::engine::convert::db_error;
+use crate::events::DayClosed;
 use crate::models::DayClose;
 use crate::structs::{CafeError, CafeResult, DayCloseId, DayCloseView, NewDayClose};
 
@@ -72,7 +73,17 @@ impl Operations {
         })
         .await;
 
-        resolve(outcome).map(|row| day_close_view(&row))
+        let row = resolve(outcome)?;
+        let view = day_close_view(&row);
+
+        DayClosed {
+            day_close: view.clone(),
+        }
+        .dispatch()
+        .await
+        .map_err(db_error)?;
+
+        Ok(view)
     }
 }
 

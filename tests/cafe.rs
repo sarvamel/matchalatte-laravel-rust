@@ -6,7 +6,7 @@ use laravel::Application;
 
 use jambubiji_laravel::Ledger;
 use matchalatte_laravel::{
-    Cafe, CafeError, Channel, ItemId, NewLine, NewOrder, NewPayment, NewReceipt, NewReceiptLine, NewRefund,
+    Cafe, CafeError, Channel, ItemId, MemberId, NewLine, NewOrder, NewPayment, NewReceipt, NewReceiptLine, NewRefund,
     OrderStatus, OutletId, PaymentMethod, RegisterId, ShiftId, ShiftStatus,
 };
 use salakbali_laravel::{ContactKind, Contacts, NewContact};
@@ -300,6 +300,133 @@ fn claim_mode_builds_a_cafe() {
     let cafe = Cafe::with_config(config).expect("cafe");
 
     assert_eq!(cafe.config().currency, "IDR");
+}
+
+#[test]
+fn rejects_a_negative_points_rate() {
+    let config = matchalatte_laravel::MatchalatteConfig {
+        points_per_100_minor: -1,
+        ..matchalatte_laravel::MatchalatteConfig::default()
+    };
+
+    assert!(matches!(
+        Cafe::with_config(config),
+        Err(CafeError::InvalidConfig {
+            name: "points_per_100_minor",
+            ..
+        })
+    ));
+}
+
+#[laravel::test(app = common::create)]
+async fn earns_no_points_at_the_default_rate(_app: Application) -> laravel::Result<()> {
+    let sale = common::sale("outlet-a").await;
+    let (item, ledger_key) = common::stocked("latte", 10_000).await;
+    common::stock(&ledger_key, &sale.outlet_key, 5).await;
+
+    let customer = cafe()
+        .contacts()
+        .create(matchalatte_laravel::NewContact::new(
+            matchalatte_laravel::ContactKind::Customer,
+            "Bella",
+        ))
+        .await?;
+    let member = markisaungu_laravel::Loyalty::new()
+        .enroll(customer.id.get(), "BELLA-1")
+        .await
+        .expect("enroll member");
+
+    let result = cafe()
+        .sell(matchalatte_laravel::SaleInput::new(
+            NewOrder::new(
+                OutletId::new(sale.outlet_id),
+                RegisterId::new(sale.register_id),
+                ShiftId::new(sale.shift_id),
+                Channel::DineIn,
+                "IDR",
+            )
+            .member(MemberId::new(member.id)),
+            matchalatte_laravel::SaleLine::new(ItemId::new(item), 1),
+            NewPayment::new(PaymentMethod::Cash, 10_000, "IDR"),
+        ))
+        .await?;
+
+    assert_eq!(result.order.status, OrderStatus::Fulfilled);
+    assert_eq!(
+        markisaungu_laravel::Loyalty::new()
+            .balance(member.id)
+            .await
+            .expect("member balance"),
+        0
+    );
+
+    Ok(())
+}
+
+#[laravel::test(app = common::create)]
+async fn earns_points_on_sale_and_reverses_them_on_refund(_app: Application) -> laravel::Result<()> {
+    let sale = common::sale("outlet-a").await;
+    let (item, ledger_key) = common::stocked("latte", 10_000).await;
+    common::stock(&ledger_key, &sale.outlet_key, 5).await;
+
+    let cafe = Cafe::with_config(matchalatte_laravel::MatchalatteConfig {
+        points_per_100_minor: 10,
+        ..matchalatte_laravel::MatchalatteConfig::default()
+    })?;
+
+    let customer = cafe
+        .contacts()
+        .create(matchalatte_laravel::NewContact::new(
+            matchalatte_laravel::ContactKind::Customer,
+            "Bella",
+        ))
+        .await?;
+    let member = markisaungu_laravel::Loyalty::new()
+        .enroll(customer.id.get(), "BELLA-1")
+        .await
+        .expect("enroll member");
+
+    let result = cafe
+        .sell(matchalatte_laravel::SaleInput::new(
+            NewOrder::new(
+                OutletId::new(sale.outlet_id),
+                RegisterId::new(sale.register_id),
+                ShiftId::new(sale.shift_id),
+                Channel::DineIn,
+                "IDR",
+            )
+            .member(MemberId::new(member.id)),
+            matchalatte_laravel::SaleLine::new(ItemId::new(item), 1),
+            NewPayment::new(PaymentMethod::Cash, 10_000, "IDR"),
+        ))
+        .await?;
+
+    assert_eq!(result.order.status, OrderStatus::Fulfilled);
+    assert_eq!(
+        markisaungu_laravel::Loyalty::new()
+            .balance(member.id)
+            .await
+            .expect("member balance"),
+        1000
+    );
+
+    let refund = cafe
+        .orders()
+        .refund(
+            result.order.id,
+            NewRefund::new("customer changed mind").key("order-1:refund"),
+        )
+        .await?;
+    assert_eq!(refund.amount, 10_000);
+    assert_eq!(
+        markisaungu_laravel::Loyalty::new()
+            .balance(member.id)
+            .await
+            .expect("member balance"),
+        0
+    );
+
+    Ok(())
 }
 
 #[laravel::test(app = common::create)]
