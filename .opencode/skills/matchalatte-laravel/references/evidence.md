@@ -69,11 +69,11 @@
 | D-001 | resolved | Published to crates.io at 0.2.8; installation uses the registry version. |
 | D-002 | open | `sell` is a composition, not one transaction, and is not idempotent as a whole. |
 | D-003 | fixed in this pass | `Cafe` had no open-shift surface; `Outlets::open_shift` added. |
-| D-004 | open | One open stocktake per outlet is query-checked, not unique-indexed. |
+| D-004 | resolved | One open stocktake per outlet is enforced by a generated-column unique index. |
 | D-005 | open | Config `currency`, tax, service charge, and rounding are stored, not applied to the cashier. |
 | D-006 | resolved | Cashier loyalty earning follows `MATCHALATTE_POINTS_PER_100_MINOR`; default `0` keeps it off. |
 | D-007 | open | Reconciliation and snapshot periods are labels; reads use `shift_ids`. |
-| D-008 | decision | No crate-owned events; domain events stay with their owners. |
+| D-008 | resolved | The crate dispatches its own after-commit events for cross-domain tasks; domain events stay with their owners. |
 | D-009 | fixed in this pass | README was an uncommitted Indonesian draft; converted to English. |
 | D-010 | fixed in this pass | Missing docs and skill; added. |
 | D-011 | fixed in this pass | Missing end-to-end chain test; added as `tests/chain.rs`. |

@@ -55,7 +55,9 @@ the short path; the source and docs are the authority.
   `NewPayment::key(..)` or drive the manual steps for retry-safe sales.
 - Coupons applied through `Cafe` redeem with the order as redeemer, so per-user limits
   count orders on this surface.
-- `Cafe` does not open shifts and defines no events of its own.
+- `Cafe` does not open shifts. Cross-domain tasks dispatch crate events after
+  commit: `DayClosed`, `StocktakeClosed`, `ReconciliationCompleted`,
+  `ReportSnapshotWritten`, `OnboardingCompleted`.
 - Config fields `currency`, `tax_rate_bps`, `service_charge_bps`, and `rounding` are
   stored but not applied to the cashier. Loyalty earning follows
   `MATCHALATTE_POINTS_PER_100_MINOR` (default `0` earns nothing; negative values

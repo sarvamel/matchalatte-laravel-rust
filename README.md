@@ -224,12 +224,14 @@ Details are in [docs/errors.md](docs/errors.md).
   remains.
 - `sell` does not attach a payment idempotency key by itself; use the manual
   flow with `NewPayment::key` for retry-safe sales.
-- One open stocktake session per outlet is checked with a query, not a unique
+- One open stocktake session per outlet is enforced by a database unique
   index.
 - `onboard_outlet` creates the outlet and register before writing the run row;
   a failure writing the run does not undo either row.
 - `reconcile` stores the period but reads by `shift_ids`, not by a time filter.
-- The crate defines no event of its own; events come from the domain packages.
+- Cross-domain tasks dispatch crate events after commit (`DayClosed`,
+  `StocktakeClosed`, `ReconciliationCompleted`, `ReportSnapshotWritten`,
+  `OnboardingCompleted`); domain events come from the owning packages.
 - One order carries one currency; there is no exchange-rate conversion.
 
 ## Compatibility

@@ -240,7 +240,9 @@ owner, then writes the run row), `close_day`, `open_stocktake`,
 `close_stocktake` (posts each variance once through the ledger),
 `reconcile` (immutable findings written with the run, never recomputed), and
 report snapshots (immutable, first write wins per key). Repeated shift IDs in
-day close, reconcile, and snapshot inputs are read once per run.
+day close, reconcile, and snapshot inputs are read once per run. Each completed
+task dispatches its event after the write commits (section 8.4); idempotent
+replays dispatch nothing.
 
 ### 6.9 Reports
 
@@ -273,7 +275,7 @@ snapshots. Specified next: period-based and schedule-oriented reporting
 9. **Onboard outlet**: create outlet and register through the owner, then
    record the run. This flow is not atomic (see section 11).
 
-## 8. Specified next features (approved 2026-12-16, not yet implemented)
+## 8. Specified next features (approved 2026-12-16; 8.1 and 8.4 implemented, 8.2 and 8.3 parked pending owner surfaces)
 
 ### 8.1 Loyalty earning becomes configurable
 
@@ -343,6 +345,19 @@ reads.
   filter is supplied.
 
 ### 8.4 Own events and database-enforced single open stocktake
+
+Implemented: `src/events.rs` defines the five events with contract-view
+payloads. Each dispatching operation fires its event after its transaction
+commits and only when it recorded a new row, so idempotent replays and
+rejected operations dispatch nothing. One open stocktake per outlet is
+enforced by migration
+`2027_01_10_001100_matchalatte_enforce_one_open_stocktake`: a generated stored
+column holds the outlet key only while the session is open (NULL afterwards)
+under a unique index, on every driver. The schema builder has no partial-index
+`where`, so the generated column serves SQLite, PostgreSQL, and MySQL alike
+instead of the partial-index/generated-column split originally written here.
+The service-level check still runs first; a lost insert race maps to
+`CafeError::Conflict`.
 
 Requirement: two hardening features.
 
@@ -430,8 +445,6 @@ packages belongs to the lower one.
   edited; any split is a future version decision.
 - Money configuration is stored-only until section 8.2 lands. Loyalty earning
   is off unless `MATCHALATTE_POINTS_PER_100_MINOR` is set above `0`.
-- No events of its own and query-checked stocktake uniqueness until
-  section 8.4 lands.
 - `Cafe` has no direct open-shift method; shifts open through
   `outlets().open_shift`.
 - One order carries one currency; there is no exchange-rate conversion.

@@ -138,15 +138,19 @@ once per run: a repeated shift ID does not count its orders twice.
   already opened order remains. `sell` does not attach a payment idempotency
   key by itself; the caller sets `NewPayment::key(..)` or drives the manual
   steps.
-- One open stocktake per outlet is checked with a query, not a unique index.
+- One open stocktake per outlet is enforced by a generated-column unique index;
+  the service check runs first and a lost insert race maps to the same
+  `Conflict`.
 - `onboard_outlet` creates the outlet and first register through their owner,
   then writes the run row; a failure writing the run does not undo either row.
 - `reconcile` and `snapshot` store the period but read orders by `shift_ids`,
   not by a time filter.
 - Loyalty earning is off unless `MATCHALATTE_POINTS_PER_100_MINOR` is set above
   `0`; `loyalty()` exposes expiry only.
-- This crate defines no event of its own. Domain events come from the owning
-  packages after their writes commit.
+- Cross-domain tasks dispatch crate events after the write commits: `DayClosed`,
+  `StocktakeClosed`, `ReconciliationCompleted`, `ReportSnapshotWritten`, and
+  `OnboardingCompleted`. Domain events for orders, stock, and shifts come from
+  their owning packages and are not re-emitted.
 - One order carries one currency; there is no exchange-rate conversion.
 
 ## Quality gates and publishing

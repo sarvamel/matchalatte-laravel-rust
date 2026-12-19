@@ -70,9 +70,9 @@ are not taken in this repository.
 | 3 | Config fields `currency`, tax, service charge, and rounding are stored but not applied to the cashier | Documented boundary in the current contract |
 | 4 | `onboard_outlet` seeds no catalogue or recipes | Documented boundary in the current contract |
 | 5 | `sell` is not atomic or idempotent as a whole | Documented; manual steps with payment keys are the retry-safe path |
-| 6 | One open stocktake per outlet is query-checked, not unique-indexed | Open; concurrency probe in Phase 7 |
+| 6 | One open stocktake per outlet is query-checked, not unique-indexed | Done: generated-column unique index enforces it in the database |
 | 7 | Reconciliation and snapshot periods are labels; reads use `shift_ids` | Documented per MASTER_BUILD_SPECIFICATION.md Appendix C.1 (former PLAN section 7.11); functional period reads specified next in section 8.3 |
-| 8 | The crate defines no events of its own | Decided in `docs/architecture.md`; own events specified next in MASTER_BUILD_SPECIFICATION.md section 8.4 |
+| 8 | Own events for cross-domain tasks | Done: `DayClosed`, `StocktakeClosed`, `ReconciliationCompleted`, `ReportSnapshotWritten`, and `OnboardingCompleted` dispatch after commit (section 8.4) |
 | 9 | No `open_shift` surface on `Cafe` | Done: `open_shift`, contacts, catalogue writes, purchase order creation, and recipe creation are on the `Cafe` surface; the end-to-end chain test drives everything through `matchalatte` |
 | 10 | First publish timing | Done: published at 0.2.8 on 2026-12-15; future releases wait for operator approval |
 | 11 | Consumer must not import lower packages for any operation | Done for consumer operations: the full `Cafe` surface needs only `matchalatte` types (row 9) |

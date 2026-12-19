@@ -8,6 +8,7 @@ use jeruknipis_laravel::{NewOutlet, NewRegister, Outlets as OutletService};
 
 use super::{Operations, resolve};
 use crate::engine::convert::{db_error, outlet_error};
+use crate::events::OnboardingCompleted;
 use crate::models::OnboardingRun;
 use crate::structs::{CafeError, CafeResult, NewOnboarding, OnboardingRunId, OnboardingStatus, OnboardingView};
 
@@ -80,7 +81,17 @@ impl Operations {
         })
         .await;
 
-        resolve(outcome).and_then(|row| onboarding_view(&row))
+        let row = resolve(outcome)?;
+        let view = onboarding_view(&row)?;
+
+        OnboardingCompleted {
+            onboarding: view.clone(),
+        }
+        .dispatch()
+        .await
+        .map_err(db_error)?;
+
+        Ok(view)
     }
 }
 
