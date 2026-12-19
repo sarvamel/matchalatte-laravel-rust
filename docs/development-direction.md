@@ -66,7 +66,7 @@ are not taken in this repository.
 | # | Question | Status |
 | --- | --- | --- |
 | 1 | Plan section 12.5 names `open_orders`, `sales_daily`, and `low_stock`; are they wanted additions or stale text? | Open; current API in section 7.11 is authoritative until decided |
-| 2 | Loyalty earning through the cashier is `points_per_100_minor: 0`; add a config key? | Open; documented boundary in the current contract |
+| 2 | Loyalty earning through the cashier is `points_per_100_minor: 0`; add a config key? | Done: `MATCHALATTE_POINTS_PER_100_MINOR` applies the rate; negative values are rejected |
 | 3 | Config fields `currency`, tax, service charge, and rounding are stored but not applied to the cashier | Documented boundary in the current contract |
 | 4 | `onboard_outlet` seeds no catalogue or recipes | Documented boundary in the current contract |
 | 5 | `sell` is not atomic or idempotent as a whole | Documented; manual steps with payment keys are the retry-safe path |

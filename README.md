@@ -192,9 +192,11 @@ lines and `.without_fulfillment()` skips fulfillment. For per-step control, use
 | `MATCHALATTE_ROUNDING` | `half_up` | Rounding rule name. |
 | `MATCHALATTE_RESERVATION_MODE` | `none` | `none` or `claim`; other values are rejected. |
 | `MATCHALATTE_ORDER_HOLD_MINUTES` | `15` | Claim hold length, clamped to `0..=1440` minutes. |
+| `MATCHALATTE_POINTS_PER_100_MINOR` | `0` | Loyalty points per 100 minor units paid; negative values are rejected. |
 
-`Cafe::with_config` applies `reservation_mode` and `order_hold_minutes` to the
-cashier and installs `points_per_100_minor: 0`. The `currency`, `tax_rate_bps`,
+`Cafe::with_config` applies `reservation_mode`, `order_hold_minutes`, and
+`points_per_100_minor` to the cashier. A negative points rate is rejected with
+`InvalidConfig`; `0` disables earning. The `currency`, `tax_rate_bps`,
 `service_charge_bps`, and `rounding` fields are stored and returned by
 `config()` but are not applied when the cashier is built at 0.2.8. `Cafe::new`
 uses `MatchalatteConfig::default()`.

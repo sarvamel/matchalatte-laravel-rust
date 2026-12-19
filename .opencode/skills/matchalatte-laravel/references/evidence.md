@@ -71,7 +71,7 @@
 | D-003 | fixed in this pass | `Cafe` had no open-shift surface; `Outlets::open_shift` added. |
 | D-004 | open | One open stocktake per outlet is query-checked, not unique-indexed. |
 | D-005 | open | Config `currency`, tax, service charge, and rounding are stored, not applied to the cashier. |
-| D-006 | open | Cashier loyalty earning is `points_per_100_minor: 0`. |
+| D-006 | resolved | Cashier loyalty earning follows `MATCHALATTE_POINTS_PER_100_MINOR`; default `0` keeps it off. |
 | D-007 | open | Reconciliation and snapshot periods are labels; reads use `shift_ids`. |
 | D-008 | decision | No crate-owned events; domain events stay with their owners. |
 | D-009 | fixed in this pass | README was an uncommitted Indonesian draft; converted to English. |

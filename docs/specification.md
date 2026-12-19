@@ -89,8 +89,9 @@ this crate, transitions do not.
 
 `MatchalatteConfig` is read from `MATCHALATTE_*` environment variables
 (`src/config.rs`). `Cafe::with_config` applies `reservation_mode`
-(`none` or `claim`) and `order_hold_minutes` (clamped to `0..=1440` minutes) to
-the cashier, with `points_per_100_minor: 0`. The `currency`, `tax_rate_bps`,
+(`none` or `claim`), `order_hold_minutes` (clamped to `0..=1440` minutes), and
+`points_per_100_minor` to the cashier. Negative points rates are rejected. The
+`currency`, `tax_rate_bps`,
 `service_charge_bps`, and `rounding` fields are stored and returned by
 `config()` but are not applied when the cashier is built at 0.2.8.
 
@@ -102,6 +103,7 @@ the cashier, with `points_per_100_minor: 0`. The `currency`, `tax_rate_bps`,
 | `MATCHALATTE_ROUNDING` | `half_up` | Rounding rule name |
 | `MATCHALATTE_RESERVATION_MODE` | `none` | `none` or `claim`; other values are rejected |
 | `MATCHALATTE_ORDER_HOLD_MINUTES` | `15` | Claim hold length in minutes |
+| `MATCHALATTE_POINTS_PER_100_MINOR` | `0` | Loyalty points per 100 minor units paid; `0` disables earning |
 
 ## Operational domain
 
@@ -141,8 +143,8 @@ once per run: a repeated shift ID does not count its orders twice.
   then writes the run row; a failure writing the run does not undo either row.
 - `reconcile` and `snapshot` store the period but read orders by `shift_ids`,
   not by a time filter.
-- Loyalty earning through the cashier is configured with
-  `points_per_100_minor: 0` at 0.2.8; `loyalty()` exposes expiry only.
+- Loyalty earning is off unless `MATCHALATTE_POINTS_PER_100_MINOR` is set above
+  `0`; `loyalty()` exposes expiry only.
 - This crate defines no event of its own. Domain events come from the owning
   packages after their writes commit.
 - One order carries one currency; there is no exchange-rate conversion.

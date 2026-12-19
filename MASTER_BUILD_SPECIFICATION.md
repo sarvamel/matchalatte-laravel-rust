@@ -51,6 +51,8 @@ that registers every provider.
   snapshots, persisting only operational state in its own seven tables.
 - Apply `reservation_mode` (`none` or `claim`) and `order_hold_minutes` from
   configuration to the cashier.
+- Earn loyalty points at full payment when `points_per_100_minor` is set above
+  `0` (section 8.1).
 
 ### 2.2 What matchalatte cannot do
 
@@ -226,7 +228,8 @@ outlet package must not depend upward.
 ### 6.7 Loyalty
 
 Implemented (partial): `loyalty().expire()` expires point entries past their
-deadline. Earning is currently disabled (section 8.1 opens it). Points are
+deadline. Earning follows `MATCHALATTE_POINTS_PER_100_MINOR` (section 8.1); the
+default `0` keeps it disabled. Points are
 integers, not money; the member balance is a cache and the entry ledger is
 truth; tier derives from lifetime earned total.
 
@@ -273,6 +276,11 @@ snapshots. Specified next: period-based and schedule-oriented reporting
 ## 8. Specified next features (approved 2026-12-16, not yet implemented)
 
 ### 8.1 Loyalty earning becomes configurable
+
+Implemented: `MATCHALATTE_POINTS_PER_100_MINOR` exists on `MatchalatteConfig`,
+`Cafe::with_config` threads it into `CashierConfig`, and negative values are
+rejected with `CafeError::InvalidConfig`. Earning itself happens in the
+cashier at full payment; a refund reverses it through the owner flow.
 
 Requirement: the cashier earning rate is driven by matchalatte configuration
 instead of the hardcoded zero in `Cafe::with_config`.
@@ -405,7 +413,7 @@ packages belongs to the lower one.
 | `MATCHALATTE_ROUNDING` | `half_up` | Stored only | Applied (8.2) |
 | `MATCHALATTE_RESERVATION_MODE` | `none` | Applied (`none` or `claim`; other values rejected) | Unchanged |
 | `MATCHALATTE_ORDER_HOLD_MINUTES` | `15` | Applied (clamped to one day, converted to seconds) | Unchanged |
-| `MATCHALATTE_POINTS_PER_100_MINOR` | `0` (specified next) | Does not exist; earning hardcoded off | Applied (8.1) |
+| `MATCHALATTE_POINTS_PER_100_MINOR` | `0` | Applied; negative values rejected with `InvalidConfig` | Unchanged |
 
 ## 11. Known boundaries and limitations
 
@@ -420,8 +428,8 @@ packages belongs to the lower one.
   one migration can leave a partial schema if a MySQL DDL step fails partway,
   because MySQL commits DDL implicitly. The migration is published and is not
   edited; any split is a future version decision.
-- Loyalty earning is off and money configuration is stored-only until
-  sections 8.1 and 8.2 land.
+- Money configuration is stored-only until section 8.2 lands. Loyalty earning
+  is off unless `MATCHALATTE_POINTS_PER_100_MINOR` is set above `0`.
 - No events of its own and query-checked stocktake uniqueness until
   section 8.4 lands.
 - `Cafe` has no direct open-shift method; shifts open through

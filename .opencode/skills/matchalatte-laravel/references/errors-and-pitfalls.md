@@ -27,8 +27,9 @@ Reference summary for `matchalatte-laravel` 0.2.8 (`de42b1e`). The full matrix l
 - Coupons applied through `Cafe` redeem with the order as redeemer. A per-user
   coupon limit therefore counts orders, not members, on this surface.
 - Config fields `currency`, `tax_rate_bps`, `service_charge_bps`, and `rounding`
-  are stored but not applied to the cashier. Only `reservation_mode` and
-  `order_hold_minutes` take effect, and loyalty earning is `0` (`points_per_100_minor`).
+  are stored but not applied to the cashier. Only `reservation_mode`,
+  `order_hold_minutes`, and `points_per_100_minor` take effect. A negative
+  points rate fails Cafe construction with `InvalidConfig`.
 - `onboard_outlet` writes the outlet and register before the run row. If the run
   write fails, both rows remain and a retry with a new key hits `Conflict`.
 - One open stocktake per outlet is checked with a query, not a unique index.
