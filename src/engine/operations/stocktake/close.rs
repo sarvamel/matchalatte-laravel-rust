@@ -54,7 +54,23 @@ impl Operations {
         let session_id = session.id;
         let key = idempotency_key.to_owned();
 
-        let outcome: laravel::Result<()> = db::transaction(async |_tx: &mut Transaction<'_>| {
+        // Claim the session first with a conditional update: only the caller
+        // that flips open -> closed posts the variances and dispatches the
+        // closed event. A concurrent close with a different key loses the
+        // claim, posts nothing, and returns the closed session unchanged.
+        let outcome: laravel::Result<bool> = db::transaction(async |_tx: &mut Transaction<'_>| {
+            let claimed = update!(Stocktake::query()
+                .filter(Stocktake::id.eq(session_id))
+                .filter(Stocktake::status.eq("open")) {
+                status: "closed".to_owned(),
+                closed_at: Some(closed_at),
+            })
+            .await?;
+
+            if claimed == 0 {
+                return Ok(false);
+            }
+
             for (line, item) in &adjustments {
                 Ledger::new()
                     .apply(
@@ -64,17 +80,11 @@ impl Operations {
                     .await?;
             }
 
-            update!(Stocktake::query().filter(Stocktake::id.eq(session_id)) {
-                status: "closed".to_owned(),
-                closed_at: Some(closed_at),
-            })
-            .await?;
-
-            Ok(())
+            Ok(true)
         })
         .await;
 
-        resolve(outcome)?;
+        let claimed = resolve(outcome)?;
 
         let session = Stocktake::query()
             .filter(Stocktake::id.eq(stocktake_id.get()))
@@ -86,14 +96,23 @@ impl Operations {
                 id: stocktake_id.get(),
             })?;
 
+        if !claimed && session.status != "closed" {
+            return Err(CafeError::Backend {
+                operation: "stocktake close",
+                message: format!("stocktake {session_id} was not claimed and is not closed"),
+            });
+        }
+
         let view = stocktake_view(&session, lines);
 
-        StocktakeClosed {
-            stocktake: view.clone(),
+        if claimed {
+            StocktakeClosed {
+                stocktake: view.clone(),
+            }
+            .dispatch()
+            .await
+            .map_err(db_error)?;
         }
-        .dispatch()
-        .await
-        .map_err(db_error)?;
 
         Ok(view)
     }

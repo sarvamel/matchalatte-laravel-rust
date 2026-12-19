@@ -357,7 +357,10 @@ under a unique index, on every driver. The schema builder has no partial-index
 `where`, so the generated column serves SQLite, PostgreSQL, and MySQL alike
 instead of the partial-index/generated-column split originally written here.
 The service-level check still runs first; a lost insert race maps to
-`CafeError::Conflict`.
+`CafeError::Conflict`. Closing claims the session with a conditional
+`open -> closed` update inside the transaction, so concurrent closes post
+the variance and dispatch `StocktakeClosed` exactly once; the loser returns
+the closed session unchanged.
 
 Requirement: two hardening features.
 

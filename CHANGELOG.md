@@ -20,6 +20,13 @@ All notable changes to this project are documented here. The format follows
   `2027_01_10_001100_matchalatte_enforce_one_open_stocktake`); a lost insert
   race surfaces as `CafeError::Conflict`.
 
+### Fixed
+
+- Concurrent stocktake closes: the close now claims the session with a
+  conditional update inside the transaction, so only the winning caller
+  posts the variances and dispatches `StocktakeClosed`; a losing caller
+  returns the closed session without posting again.
+
 ## 0.2.8 - 2026-12-15
 
 ### Changed

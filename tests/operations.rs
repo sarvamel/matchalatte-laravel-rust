@@ -110,6 +110,65 @@ async fn stocktake_posts_its_variance_once(_app: Application) -> laravel::Result
 }
 
 #[laravel::test(app = common::create)]
+async fn a_second_close_key_does_not_post_again(_app: Application) -> laravel::Result<()> {
+    let events = event::fake();
+    let sale = common::sale("outlet-a").await;
+    let (item, ledger_key) = common::stocked("latte", 10_000).await;
+    common::stock(&ledger_key, &sale.outlet_key, 10).await;
+
+    let session = cafe()
+        .operations()
+        .open_stocktake(NewStocktake::new("count-1", &sale.outlet_key).count(ItemId::new(item), 7))
+        .await?;
+
+    let closed = cafe().operations().close_stocktake(session.id, "count-1:close").await?;
+    let again = cafe().operations().close_stocktake(session.id, "count-2:close").await?;
+
+    assert_eq!(again.id, closed.id);
+    assert_eq!(again.status, StocktakeStatus::Closed);
+    events.assert_dispatched_times::<StocktakeClosed>(1);
+
+    let location = format!("outlet:{}", sale.outlet_key);
+    let balance = Ledger::new().balance(&ledger_key, &location).await?.expect("balance");
+    assert_eq!(balance.quantity, 7);
+
+    Ok(())
+}
+
+#[laravel::test(app = common::create)]
+async fn parallel_closes_post_the_variance_once(_app: Application) -> laravel::Result<()> {
+    let events = event::fake();
+    let sale = common::sale("outlet-a").await;
+    let (item, ledger_key) = common::stocked("latte", 10_000).await;
+    common::stock(&ledger_key, &sale.outlet_key, 10).await;
+
+    let session = cafe()
+        .operations()
+        .open_stocktake(NewStocktake::new("count-1", &sale.outlet_key).count(ItemId::new(item), 7))
+        .await?;
+
+    let ops_a = cafe().operations();
+    let ops_b = cafe().operations();
+    let (first, second) = tokio::join!(
+        ops_a.close_stocktake(session.id, "count-a:close"),
+        ops_b.close_stocktake(session.id, "count-b:close"),
+    );
+    let first = first?;
+    let second = second?;
+
+    assert_eq!(first.id, second.id);
+    assert_eq!(first.status, StocktakeStatus::Closed);
+    assert_eq!(second.status, StocktakeStatus::Closed);
+    events.assert_dispatched_times::<StocktakeClosed>(1);
+
+    let location = format!("outlet:{}", sale.outlet_key);
+    let balance = Ledger::new().balance(&ledger_key, &location).await?.expect("balance");
+    assert_eq!(balance.quantity, 7);
+
+    Ok(())
+}
+
+#[laravel::test(app = common::create)]
 async fn reconcile_reports_a_missing_ledger_account(_app: Application) -> laravel::Result<()> {
     let sale = common::sale("outlet-a").await;
     let (item, _) = common::stocked("latte", 10_000).await;
