@@ -292,7 +292,7 @@ instead of the hardcoded zero in `Cafe::with_config`.
   by `Cafe::with_config`. Negative values are rejected with
   `CafeError::InvalidConfig`.
 - Default remains `0` until the operator sets a rate, preserving 0.2.8
-  behavior; earning is then active on fulfillment through the cashier owner
+  behavior; earning is then active at full payment through the cashier owner
   flow, and refund reversal follows the existing owner behavior.
 - No change to expiry, tiers, balances, or points-as-integers rules.
 - Tests: rate 0 earns nothing (current behavior), a positive rate earns on
@@ -309,6 +309,22 @@ cashier calculation order in section 6.1).
   through outlet defaults where the owner surface requires it). Values
   outside the owner-accepted ranges are rejected with
   `CafeError::InvalidConfig` at construction, never silently stored.
+
+Decided 2026-12-24 after an owner-surface probe (closes the prerequisite in
+section 12 item 2):
+
+- **Rounding is the cashier-owned value.** The `dukupalembang` kernel already
+  supports every rounding mode; the single hardcode is `HalfUp` in the
+  `lecibangkok` bps helper, and `CashierConfig` carries no rounding selection.
+  `lecibangkok` gains that selection first (published before matchalatte uses
+  it); matchalatte then parses `MATCHALATTE_ROUNDING` and rejects unknown
+  names with `CafeError::InvalidConfig`.
+- **Tax, service charge, and currency stay outlet-owned.** `jeruknipis`
+  outlets already store all three values, and the cashier already applies the
+  outlet rates when totalling an order. The matchalatte configuration values
+  therefore apply only as the defaults used when matchalatte creates an
+  outlet (onboarding); explicit onboarding input wins over configuration, and
+  configuration never rewrites an existing outlet row.
 - One currency per order stands: price currency must equal outlet currency
   and payment currency must equal order currency; no conversion is introduced.
 - Prerequisite: implementation must first verify the `lecibangkok` and
@@ -325,20 +341,26 @@ Requirement: the three calls named in the former PLAN section 12.5 plus real per
 reads.
 
 - `Orders::open_orders(outlet_id)` returns the outlet's not-yet-paid orders
-  (statuses `draft` and `confirmed`) as contract views. If the cashier has no
-  by-outlet open-order query, add it in `lecibangkok` first.
-- `Reports::sales_daily(business_date)` aggregates one calendar date's sales
-  into a daily summary view. Orders are matched by their recorded timestamp
-  falling on that date; timezone conversion is out of scope for this feature
-  unless the owner timestamps provide it.
+  (statuses `draft` and `confirmed`) as contract views. The cashier has no
+  by-outlet open-order query today (only a per-shift list), so `lecibangkok`
+  gains it first and is published before matchalatte builds on it.
+- `Reports::sales_daily(outlet_id, business_date)` aggregates one outlet-local
+  calendar date's sales into a daily summary view. Decided 2026-12-24
+  (closes section 12 item 4): orders are matched by `paid_at`; orders that
+  were never paid do not count as sales. The business date is read in the
+  outlet's own IANA timezone (owner data on the `jeruknipis` outlet), which
+  is why the call gains the outlet parameter — a bare calendar date has no
+  single meaning across outlets in different timezones.
 - `Reports::low_stock()` lists stocked items whose ledger balance is at or
   below their item threshold. The threshold is per-item owner data in
-  `nanasmadu`; if no threshold field exists, add it there first. Items without
-  a threshold are never reported as low.
+  `nanasmadu`; no threshold field exists today, so `nanasmadu` gains it first
+  and is published before matchalatte builds on it. Items without a threshold
+  are never reported as low.
 - Period reads become functional: `snapshot` and `reconcile` honor
-  `period_start`/`period_end` as a timestamp filter in addition to explicit
-  shift IDs. When both are supplied, the period bounds the orders read from
-  those shifts (intersection); repeated shift IDs still count once.
+  `period_start`/`period_end` as an inclusive `paid_at` timestamp filter in
+  addition to explicit shift IDs. When both are supplied, the period bounds
+  the orders read from those shifts (intersection); repeated shift IDs still
+  count once.
 - Tests: daily summary matches a hand-built fixture day, low-stock respects
   thresholds and ignores prepared/service items, period filtering excludes
   out-of-range orders, and shift-only behavior is unchanged when no period
@@ -425,10 +447,10 @@ packages belongs to the lower one.
 
 | Key | Default | Applied today | After section 8 |
 | --- | --- | --- | --- |
-| `MATCHALATTE_CURRENCY` | `IDR` | Stored only | Applied (8.2) |
-| `MATCHALATTE_TAX_RATE_BPS` | `1100` | Stored only | Applied (8.2) |
-| `MATCHALATTE_SERVICE_CHARGE_BPS` | `0` | Stored only | Applied (8.2) |
-| `MATCHALATTE_ROUNDING` | `half_up` | Stored only | Applied (8.2) |
+| `MATCHALATTE_CURRENCY` | `IDR` | Stored only | Onboarding default only (8.2, decided 2026-12-24) |
+| `MATCHALATTE_TAX_RATE_BPS` | `1100` | Stored only | Onboarding default only (8.2, decided 2026-12-24) |
+| `MATCHALATTE_SERVICE_CHARGE_BPS` | `0` | Stored only | Onboarding default only (8.2, decided 2026-12-24) |
+| `MATCHALATTE_ROUNDING` | `half_up` | Stored only | Applied via cashier config (8.2, decided 2026-12-24) |
 | `MATCHALATTE_RESERVATION_MODE` | `none` | Applied (`none` or `claim`; other values rejected) | Unchanged |
 | `MATCHALATTE_ORDER_HOLD_MINUTES` | `15` | Applied (clamped to one day, converted to seconds) | Unchanged |
 | `MATCHALATTE_POINTS_PER_100_MINOR` | `0` | Applied; negative values rejected with `InvalidConfig` | Unchanged |
@@ -446,7 +468,10 @@ packages belongs to the lower one.
   one migration can leave a partial schema if a MySQL DDL step fails partway,
   because MySQL commits DDL implicitly. The migration is published and is not
   edited; any split is a future version decision.
-- Money configuration is stored-only until section 8.2 lands. Loyalty earning
+- Money configuration is stored-only until section 8.2 lands (decided
+  2026-12-24: rounding will thread into the cashier configuration; tax,
+  service charge, and currency will apply only as onboarding defaults, since
+  the outlet row stays the owner of the applied rates). Loyalty earning
   is off unless `MATCHALATTE_POINTS_PER_100_MINOR` is set above `0`.
 - `Cafe` has no direct open-shift method; shifts open through
   `outlets().open_shift`.
@@ -460,14 +485,20 @@ packages belongs to the lower one.
    (breaking); or add compensating rollback steps (saga, still not atomic).
    Interim behavior remains the 0.2.8 behavior documented in section 11. No
    sell change may be implemented until this decision is recorded here.
-2. **Money-config owner surfaces.** Whether `lecibangkok` and `jeruknipis`
-   already accept currency, tax, service, and rounding values, or need
-   bottom-up revisions first (implementation prerequisite for 8.2).
-3. **`low_stock` threshold source.** Per-item threshold in `nanasmadu` is the
-   specified source; if absent, the lower package gains it first (8.3).
-4. **Period timestamp semantics.** Which recorded timestamp defines a
-   business day for `sales_daily` and period filters, and how calendar dates
-   map to it (8.3).
+2. **Money-config owner surfaces.** Closed 2026-12-24 by owner-surface probe:
+   `jeruknipis` outlets already store and the cashier already applies
+   currency, tax, and service values; the `dukupalembang` kernel already
+   supports every rounding mode, with `HalfUp` hardcoded in the single
+   `lecibangkok` bps helper and no rounding selection on `CashierConfig`.
+   Decision recorded in section 8.2.
+3. **`low_stock` threshold source.** Decided 2026-12-24: per-item threshold
+   in `nanasmadu` is the source. No threshold field exists today, so the
+   lower package gains it first and is published before matchalatte uses it
+   (8.3).
+4. **Period timestamp semantics.** Decided 2026-12-24: a business day is read
+   from `paid_at` in the outlet's IANA timezone; `sales_daily` therefore
+   takes an outlet parameter, and period filters bound `paid_at` inclusively
+   (8.3).
 5. **Next release version.** Typed-ID changes already merged are breaking for
    callers passing raw `i64`; per PLAN versioning a breaking change raises
    the minor during 0.x. The version number is an operator decision at
@@ -523,7 +554,11 @@ version; a dry run is a gate, never authorization.
 
 Current status: **release hold** (operator instruction, 2026-12-16: do not
 release yet, much work remains). This specification is the work program for
-that remaining work.
+that remaining work. Partial exception decided 2026-12-24: publishing a
+lower package that section 8.2 or 8.3 needs (`lecibangkok`, `nanasmadu`) is
+authorized crate by crate, each with explicit operator confirmation of the
+exact crate and version; the hold otherwise stands, and this exception does
+not publish `matchalatte` itself.
 
 ## 16. Definition of done
 
