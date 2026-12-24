@@ -5,6 +5,7 @@ use laravel::model::create;
 
 use super::Reports;
 use crate::engine::convert::db_error;
+use crate::events::ReportSnapshotWritten;
 use crate::models::ReportSnapshot;
 use crate::structs::{
     CafeError, CafeResult, NewReportSnapshot, OrderStatus, ReportKind, ReportSnapshotId, ReportSnapshotView,
@@ -76,7 +77,14 @@ impl Reports {
                 .unwrap_or_else(|| db_error(error))
         })?;
 
-        snapshot_view(&row)
+        let view = snapshot_view(&row)?;
+
+        ReportSnapshotWritten { snapshot: view.clone() }
+            .dispatch()
+            .await
+            .map_err(db_error)?;
+
+        Ok(view)
     }
 }
 

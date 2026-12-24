@@ -192,9 +192,11 @@ lines and `.without_fulfillment()` skips fulfillment. For per-step control, use
 | `MATCHALATTE_ROUNDING` | `half_up` | Rounding rule name. |
 | `MATCHALATTE_RESERVATION_MODE` | `none` | `none` or `claim`; other values are rejected. |
 | `MATCHALATTE_ORDER_HOLD_MINUTES` | `15` | Claim hold length, clamped to `0..=1440` minutes. |
+| `MATCHALATTE_POINTS_PER_100_MINOR` | `0` | Loyalty points per 100 minor units paid; negative values are rejected. |
 
-`Cafe::with_config` applies `reservation_mode` and `order_hold_minutes` to the
-cashier and installs `points_per_100_minor: 0`. The `currency`, `tax_rate_bps`,
+`Cafe::with_config` applies `reservation_mode`, `order_hold_minutes`, and
+`points_per_100_minor` to the cashier. A negative points rate is rejected with
+`InvalidConfig`; `0` disables earning. The `currency`, `tax_rate_bps`,
 `service_charge_bps`, and `rounding` fields are stored and returned by
 `config()` but are not applied when the cashier is built at 0.2.8. `Cafe::new`
 uses `MatchalatteConfig::default()`.
@@ -222,12 +224,14 @@ Details are in [docs/errors.md](docs/errors.md).
   remains.
 - `sell` does not attach a payment idempotency key by itself; use the manual
   flow with `NewPayment::key` for retry-safe sales.
-- One open stocktake session per outlet is checked with a query, not a unique
+- One open stocktake session per outlet is enforced by a database unique
   index.
 - `onboard_outlet` creates the outlet and register before writing the run row;
   a failure writing the run does not undo either row.
 - `reconcile` stores the period but reads by `shift_ids`, not by a time filter.
-- The crate defines no event of its own; events come from the domain packages.
+- Cross-domain tasks dispatch crate events after commit (`DayClosed`,
+  `StocktakeClosed`, `ReconciliationCompleted`, `ReportSnapshotWritten`,
+  `OnboardingCompleted`); domain events come from the owning packages.
 - One order carries one currency; there is no exchange-rate conversion.
 
 ## Compatibility

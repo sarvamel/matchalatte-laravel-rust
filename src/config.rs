@@ -22,4 +22,7 @@ pub struct MatchalatteConfig {
     /// How long a claim stays open, in minutes.
     #[env("MATCHALATTE_ORDER_HOLD_MINUTES", default = 15)]
     pub order_hold_minutes: i64,
+    /// Loyalty points awarded per 100 minor units paid; `0` disables earning.
+    #[env("MATCHALATTE_POINTS_PER_100_MINOR", default = 0)]
+    pub points_per_100_minor: i64,
 }

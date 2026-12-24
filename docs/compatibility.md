@@ -71,7 +71,8 @@ From [`.github/workflows/ci.yml`](../.github/workflows/ci.yml):
   `ShiftSummaryView`, `ExpiredPointsView`, `DayCloseView`, `StocktakeView`,
   `StocktakeLineView`, `ReconciliationView`, `ReconciliationFindingView`,
   `OnboardingView`, `SalesSummaryView`, `ReportSnapshotView`).
-- Errors: `CafeError`, `CafeResult`. The crate defines no events of its own.
+- Errors: `CafeError`, `CafeResult`. Events: `DayClosed`, `StocktakeClosed`,
+  `ReconciliationCompleted`, `ReportSnapshotWritten`, `OnboardingCompleted`.
 
 ## Known boundaries at 0.2.8
 
@@ -80,11 +81,11 @@ From [`.github/workflows/ci.yml`](../.github/workflows/ci.yml):
 | D-001 | resolved | The crate is published on crates.io at `0.2.8`; install with `version = "0.2.8"`. |
 | D-002 | open | `sell` is a composition, not one transaction, and is not idempotent as a whole. |
 | D-003 | fixed in this pass | `Cafe` had no open-shift surface; `Outlets::open_shift` now opens shifts through the contract. |
-| D-004 | open | One open stocktake per outlet is query-checked, not unique-indexed. |
+| D-004 | resolved | One open stocktake per outlet is enforced by a generated-column unique index (migration `2027_01_10_001100_matchalatte_enforce_one_open_stocktake`). |
 | D-005 | open | Config fields `currency`, tax, service charge, and rounding are stored but not applied to the cashier. |
-| D-006 | open | The cashier is built with `points_per_100_minor: 0`; loyalty earning is off on this surface. |
+| D-006 | resolved | Loyalty earning follows `MATCHALATTE_POINTS_PER_100_MINOR`; the default `0` keeps earning off. |
 | D-007 | open | Reconciliation and snapshot periods are stored labels; reads use `shift_ids`. |
-| D-008 | decision | No crate-owned events; domain events stay with their owning packages (see `docs/architecture.md`). |
+| D-008 | resolved | The crate dispatches its own after-commit events for cross-domain tasks; domain events stay with their owning packages (see `docs/architecture.md`). |
 | D-009 | open | Migration `2027_01_10_000900_matchalatte_create_operational_tables` creates six operational tables in one migration. On MySQL, DDL commits implicitly, so a failure partway through can leave a partial schema. The migration shipped in 0.2.8 and is not edited (forward-only migrations); splitting it is deferred to a future version decision. |
 
 Source: [`src/lib.rs:25-41`](../src/lib.rs#L25-L41).

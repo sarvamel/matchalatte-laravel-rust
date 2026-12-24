@@ -87,7 +87,28 @@ impl Operations {
             })
             .await;
 
-        resolve(outcome).map(|(session, lines)| stocktake_view(&session, lines))
+        match resolve(outcome) {
+            Ok((session, lines)) => Ok(stocktake_view(&session, lines)),
+            Err(error) => {
+                // The database enforces one open stocktake per outlet. A
+                // concurrent open that passed the query check above loses the
+                // insert race and lands here; report it as the same conflict.
+                let winner = Stocktake::query()
+                    .filter(Stocktake::outlet_key.eq(input.outlet_key.as_str()))
+                    .filter(Stocktake::status.eq("open"))
+                    .exists()
+                    .await
+                    .map_err(db_error)?;
+
+                if winner {
+                    Err(CafeError::Conflict {
+                        message: format!("outlet `{}` already has an open stocktake", input.outlet_key),
+                    })
+                } else {
+                    Err(error)
+                }
+            }
+        }
     }
 }
 
