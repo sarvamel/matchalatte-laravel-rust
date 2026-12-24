@@ -1,10 +1,11 @@
 //! Draft order concerns: opening orders, lines, coupons, and voiding.
 
 use lecibangkok_laravel::{AddLine as CashierLine, NewOrder as CashierOrder};
+use nanasmuda_laravel::Redeemer;
 
 use super::Orders;
 use crate::engine::convert::{channel, discount_view, line_view, order_error, order_view};
-use crate::structs::{CafeResult, DiscountView, LineView, NewLine, NewOrder, OrderId, OrderView};
+use crate::structs::{CafeError, CafeResult, DiscountView, LineView, NewLine, NewOrder, OrderId, OrderView};
 
 impl Orders {
     /// Opens a draft order.
@@ -40,9 +41,28 @@ impl Orders {
     }
 
     /// Redeems a coupon against a draft order.
+    ///
+    /// The redeemer is the order's loyalty member when enrolled, else its
+    /// customer contact, else the order itself (the cashier's fallback), so
+    /// per-user coupon limits count per member or customer across orders.
     pub async fn apply_coupon(&self, order_id: OrderId, code: &str) -> CafeResult<DiscountView> {
+        let order = self
+            .cashier
+            .find_order(order_id.get())
+            .await
+            .map_err(order_error)?
+            .ok_or(CafeError::NotFound {
+                entity: "order",
+                id: order_id.get(),
+            })?;
+
+        let redeemer = order
+            .member_id
+            .map(|id| Redeemer::new("member", id))
+            .or_else(|| order.customer_contact_id.map(|id| Redeemer::new("customer", id)));
+
         self.cashier
-            .apply_coupon(order_id.get(), code, None)
+            .apply_coupon(order_id.get(), code, redeemer)
             .await
             .map(discount_view)
             .map_err(order_error)

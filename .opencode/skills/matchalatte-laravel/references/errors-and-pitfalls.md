@@ -24,8 +24,9 @@ Reference summary for `matchalatte-laravel` 0.2.8 (`de42b1e`). The full matrix l
   different order or amount returns the stored result of the first call.
 - Open shifts through `outlets().open_shift` with a staff contact from
   `contacts().create`. A shift runs on one register of one outlet.
-- Coupons applied through `Cafe` redeem with the order as redeemer. A per-user
-  coupon limit therefore counts orders, not members, on this surface.
+- Coupons applied through `Cafe` redeem as the order's member when enrolled,
+  else its customer contact, else the order itself. A per-user coupon limit
+  therefore counts per member or customer across orders.
 - Config fields `currency`, `tax_rate_bps`, `service_charge_bps`, and `rounding`
   are stored but not applied to the cashier. Only `reservation_mode`,
   `order_hold_minutes`, and `points_per_100_minor` take effect. A negative

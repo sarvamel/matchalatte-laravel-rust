@@ -28,7 +28,7 @@ Each area classifies its owner's failures before they reach the caller:
 
 | Area (owner error) | NotFound | Conflict | Rejected | InvalidInput | Unavailable | Backend |
 | --- | --- | --- | --- | --- | --- | --- |
-| Orders (`LeciError`) | order, line, payment, product, variant, modifier, outlet, register, shift | duplicate key, closed shift | invalid status, empty order, overpayment, over-refund, register/shift mismatch, missing ledger key | invalid value, quantity, amount, currency, currency mismatch, inactive product | missing recipe, insufficient stock | anything else, operation `orders` |
+| Orders (`LeciError`) | order, line, payment, product, variant, modifier, outlet, register, shift | duplicate key, closed shift | invalid status, empty order, overpayment, over-refund, register/shift mismatch, inactive product | invalid value, quantity, amount, currency, currency mismatch | missing ledger key, missing recipe, insufficient stock | database failure, operation `database` |
 | Kitchen (`ManggaError`) | batch, fulfillment, waste, item, recipe | duplicate key | batch status, output unit mismatch, missing ledger key | invalid key, outlet, quantity, explosion | none | anything else, operation `kitchen` |
 | Procurement (`SirsakError`) | supplier, item, purchase order, purchase order line | duplicate key | purchase order status, over-receive, line not in order | invalid key, quantity, amount, currency, not a supplier, empty order, missing ledger key | none | anything else, operation `procurement` |
 | Outlets (`JerukError`) | outlet, register, shift, staff contact | closed shift, shift already open, duplicate key | register/outlet mismatch, not staff | invalid key, name, timezone, rate, amount, currency | none | anything else, operation `outlets` |
@@ -36,6 +36,11 @@ Each area classifies its owner's failures before they reach the caller:
 | Contacts (`SalakError`) | none | duplicate email | none | invalid name, invalid email, too-long field | none | anything else, operation `contacts` |
 | Recipes (`PisangError`) | none | duplicate key | none | invalid key, name, output quantity, yield, waste, line quantity | none | anything else, operation `recipes` |
 | Catalogue, loyalty, database | none | none | none | none | none | every failure, operation `catalog`, `loyalty`, or `database` |
+
+Nested cashier failures (coupon, money, unit, ledger, kitchen, recipe,
+loyalty, outlet) are classified by the same rules as their home surface.
+Coupon redemption counts per redeemer: the order's member when enrolled,
+else its customer contact, else the order itself.
 
 Operational tasks surface their own checks directly as `CafeError`:
 `close_day` and `onboard_outlet` return `Conflict` for a taken outlet or date

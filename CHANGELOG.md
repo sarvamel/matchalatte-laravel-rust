@@ -19,6 +19,11 @@ All notable changes to this project are documented here. The format follows
 - Database-enforced one open stocktake per outlet (migration
   `2027_01_10_001100_matchalatte_enforce_one_open_stocktake`); a lost insert
   race surfaces as `CafeError::Conflict`.
+- Coupon redemption through `Orders::apply_coupon` now counts per member or
+  customer (derived from the order) instead of per order, so per-user limits
+  apply across orders. Cashier failures from the coupon, money, unit,
+  ledger, kitchen, recipe, loyalty, and outlet packages are classified into
+  specific `CafeError` categories instead of one generic backend failure.
 
 ### Fixed
 

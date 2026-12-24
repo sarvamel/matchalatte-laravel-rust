@@ -1603,7 +1603,9 @@ impl Cafe {
 
 `Orders` adalah permukaan tipis milik `matchalatte` di atas `lecibangkok::Cashier`:
 DTO-nya milik `matchalatte`, sedangkan state machine, `pay`, `fulfill`, dan `refund`
-tetap dieksekusi `Cashier`.
+tetap dieksekusi `Cashier`. Redemption kupon melalui `apply_coupon` memakai redeemer
+turunan order — member bila terdaftar, else kontak customer, else order itu sendiri —
+sehingga limit per-user `nanasmuda` menghitung per member/customer lintas order.
 
 ```rust
 impl Orders {

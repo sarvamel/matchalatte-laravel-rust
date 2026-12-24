@@ -503,3 +503,106 @@ async fn refuses_to_void_a_fulfilled_order(_app: Application) -> laravel::Result
 
     Ok(())
 }
+
+#[laravel::test(app = common::create)]
+async fn coupon_limits_count_per_member_across_orders(_app: Application) -> laravel::Result<()> {
+    let sale = common::sale("outlet-a").await;
+    let (item, ledger_key) = common::stocked("latte", 10_000).await;
+    common::stock(&ledger_key, &sale.outlet_key, 5).await;
+
+    let mut coupon = nanasmuda_laravel::NewCoupon::percent("SAVE10", 1000);
+    coupon.usage_limit_per_user = Some(1);
+    nanasmuda_laravel::CouponEngine::new("IDR")
+        .create(coupon)
+        .await
+        .expect("create coupon");
+
+    let customer = cafe()
+        .contacts()
+        .create(matchalatte_laravel::NewContact::new(
+            matchalatte_laravel::ContactKind::Customer,
+            "Bella",
+        ))
+        .await?;
+    let member = markisaungu_laravel::Loyalty::new()
+        .enroll(customer.id.get(), "BELLA-1")
+        .await
+        .expect("enroll member");
+
+    let draft = |member_id: i64| {
+        NewOrder::new(
+            OutletId::new(sale.outlet_id),
+            RegisterId::new(sale.register_id),
+            ShiftId::new(sale.shift_id),
+            Channel::DineIn,
+            "IDR",
+        )
+        .member(MemberId::new(member_id))
+    };
+
+    let first = cafe().orders().open(draft(member.id)).await?;
+    cafe()
+        .orders()
+        .add_line(first.id, NewLine::new(ItemId::new(item), 1))
+        .await?;
+    let applied = cafe().orders().apply_coupon(first.id, "SAVE10").await?;
+    assert_eq!(applied.discount, 1000);
+
+    let second = cafe().orders().open(draft(member.id)).await?;
+    cafe()
+        .orders()
+        .add_line(second.id, NewLine::new(ItemId::new(item), 1))
+        .await?;
+    let error = cafe().orders().apply_coupon(second.id, "SAVE10").await.unwrap_err();
+    assert!(
+        matches!(error, CafeError::Conflict { .. }),
+        "second redemption by the same member: {error:?}"
+    );
+
+    Ok(())
+}
+
+#[laravel::test(app = common::create)]
+async fn unknown_coupon_code_is_invalid_input(_app: Application) -> laravel::Result<()> {
+    let sale = common::sale("outlet-a").await;
+    let (item, _) = common::stocked("latte", 10_000).await;
+
+    let order = cafe()
+        .orders()
+        .open(NewOrder::new(
+            OutletId::new(sale.outlet_id),
+            RegisterId::new(sale.register_id),
+            ShiftId::new(sale.shift_id),
+            Channel::DineIn,
+            "IDR",
+        ))
+        .await?;
+    cafe()
+        .orders()
+        .add_line(order.id, NewLine::new(ItemId::new(item), 1))
+        .await?;
+
+    let error = cafe().orders().apply_coupon(order.id, "NOPE").await.unwrap_err();
+    assert!(
+        matches!(error, CafeError::InvalidInput { field: "coupon", .. }),
+        "unknown code: {error:?}"
+    );
+
+    Ok(())
+}
+
+#[laravel::test(app = common::create)]
+async fn apply_coupon_to_a_missing_order_is_not_found(_app: Application) -> laravel::Result<()> {
+    let error = cafe()
+        .orders()
+        .apply_coupon(matchalatte_laravel::OrderId::new(999_999), "SAVE10")
+        .await
+        .unwrap_err();
+
+    assert!(
+        matches!(error, CafeError::NotFound { entity: "order", .. }),
+        "missing order: {error:?}"
+    );
+
+    Ok(())
+}
